@@ -4,7 +4,10 @@ use crate::app::{LoadState, Page, State};
 use crate::core::format::{format_bytes, format_number};
 use crate::ui::components::progress_bar;
 use crate::ui::icons;
-use crate::ui::theme::{Palette, SIDEBAR_W, TOPBAR_H, body, display, medium, mono};
+use crate::ui::theme::{
+    CTRL_LG, CTRL_SM, CTRL_XS, ICON_SM, Palette, PROGRESS_H, SIDEBAR_W, TOPBAR_H, body, display,
+    medium, mono, sp,
+};
 
 struct NavItem {
     page: Page,
@@ -22,10 +25,10 @@ fn nav_entry(item: &NavItem, active: bool, pal: &Palette) -> El {
         .role("button")
         .label(item.label)
         .focusable(true)
-        .h(36.0)
+        .h(CTRL_LG)
         .w_full()
-        .px(12.0)
-        .gap(8.0)
+        .px(sp(3.0))
+        .gap(sp(2.0))
         .center_y()
         .fill(if active { active_fill } else { Color::TRANSPARENT })
         .hover_fill(if active {
@@ -44,7 +47,7 @@ fn nav_entry(item: &NavItem, active: bool, pal: &Palette) -> El {
                 st.refresh_probe();
             }
         })
-        .child(icon(item.icon, 15.0).color(if active { pal.brand } else { pal.muted }))
+        .child(icon(item.icon, ICON_SM).color(if active { pal.brand } else { pal.muted }))
         .child(
             text(item.label.to_string())
                 .font(if active { medium(11.5) } else { body(11.5) })
@@ -63,8 +66,8 @@ fn nav_group(label: &str, items: &[NavItem], s: &State, pal: &Palette, first: bo
     group = group.child(
         el()
             .w_full()
-            .px(12.0)
-            .py(5.0)
+            .px(sp(3.0))
+            .py(sp(1.25))
             .border_sides(
                 if first {
                     [0.0, 0.0, 1.0, 0.0]
@@ -89,7 +92,7 @@ fn nav_group(label: &str, items: &[NavItem], s: &State, pal: &Palette, first: bo
 fn status_footer(s: &State, pal: &Palette) -> El {
     let model = s.core.model_status();
     let ai = s.core.ai_status();
-    let mut block = col().w_full().gap(4.0);
+    let mut block = col().w_full().gap(sp(1.0));
     if model.state != "ready" {
         let percent = model.percent();
         let (label, color) = match model.state.as_str() {
@@ -122,7 +125,7 @@ fn status_footer(s: &State, pal: &Palette) -> El {
                 percent / 100.0,
                 if model.state == "error" { pal.rose } else { pal.brand },
                 pal,
-                4.0,
+                PROGRESS_H,
             )
             .key("sidebar-model-bar"),
         );
@@ -164,8 +167,8 @@ fn status_footer(s: &State, pal: &Palette) -> El {
                             .role("button")
                             .label("تلاش دوباره برای دانلود مدل")
                             .focusable(true)
-                            .h(24.0)
-                            .px(8.0)
+                            .h(CTRL_XS)
+                            .px(sp(2.0))
                             .center()
                             .fill(pal.surface2)
                             .border(1.0, pal.control)
@@ -191,9 +194,9 @@ fn status_footer(s: &State, pal: &Palette) -> El {
             row()
                 .key("sidebar-ai-state")
                 .w_full()
-                .gap(6.0)
+                .gap(sp(1.5))
                 .center_y()
-                .child(el().size(6.0, 6.0).fill(color))
+                .child(el().size(sp(1.5), sp(1.5)).fill(color))
                 .child(
                     text(label.to_string())
                         .font(medium(10.0))
@@ -211,7 +214,7 @@ fn update_footer(s: &State, pal: &Palette) -> El {
     if update.state == "latest" || update.state == "idle" || update.state == "checking" {
         return col();
     }
-    let mut block = col().w_full().gap(5.0);
+    let mut block = col().w_full().gap(sp(1.25));
     match update.state.as_str() {
         "available" => {
             let info = update.info.clone();
@@ -231,8 +234,8 @@ fn update_footer(s: &State, pal: &Palette) -> El {
                             .role("button")
                             .label("دریافت و نصب به‌روزرسانی")
                             .focusable(true)
-                            .h(24.0)
-                            .px(8.0)
+                            .h(CTRL_XS)
+                            .px(sp(2.0))
                             .center()
                             .fill(pal.brand)
                             .border(1.0, pal.brand)
@@ -272,7 +275,7 @@ fn update_footer(s: &State, pal: &Palette) -> El {
                         .font(medium(9.5))
                         .color(pal.gold),
                 )
-                .child(progress_bar(fraction, pal.brand, pal, 4.0).key("sidebar-update-bar"));
+                .child(progress_bar(fraction, pal.brand, pal, PROGRESS_H).key("sidebar-update-bar"));
         }
         "installing" => {
             block = block.child(
@@ -348,7 +351,7 @@ pub fn sidebar(s: &State, pal: &Palette) -> El {
             el()
                 .key("sidebar-update-panel")
                 .w_full()
-                .padding(9.0)
+                .padding(sp(2.25))
                 .border_sides([1.0, 0.0, 0.0, 0.0], pal.border)
                 .child(update_footer(s, pal)),
         );
@@ -358,7 +361,7 @@ pub fn sidebar(s: &State, pal: &Palette) -> El {
             el()
                 .key("sidebar-status-panel")
                 .w_full()
-                .padding(9.0)
+                .padding(sp(2.25))
                 .border_sides([1.0, 0.0, 0.0, 0.0], pal.border)
                 .child(status_footer(s, pal)),
         )
@@ -383,16 +386,10 @@ pub fn sidebar(s: &State, pal: &Palette) -> El {
                 .key("sidebar-head")
                 .w_full()
                 .h(TOPBAR_H)
-                .px(12.0)
-                .gap(8.0)
+                .px(sp(3.0))
                 .center_y()
-                .justify_between()
+                .justify_end()
                 .border_sides([0.0, 0.0, 1.0, 0.0], pal.border)
-                .child(
-                    text("پیمایش")
-                        .font(medium(10.0))
-                        .color(pal.muted),
-                )
                 .child(
                     el()
                         .key("sidebar-collapse")
@@ -400,21 +397,14 @@ pub fn sidebar(s: &State, pal: &Palette) -> El {
                         .label("جمع‌کردن نوار کناری")
                         .help("جمع‌کردن نوار کناری")
                         .focusable(true)
-                        .h(28.0)
-                        .px(7.0)
+                        .size(CTRL_SM, CTRL_SM)
                         .center()
-                        .gap(5.0)
                         .fill(Color::TRANSPARENT)
                         .hover_fill(pal.surface2.mix(pal.sidebar, 0.35))
                         .press_scale(0.97)
                         .focus_ring(2.0, 2.0, pal.brand)
                         .on_press(|st: &mut State| st.toggle_sidebar())
-                        .child(icon(&icons::SIDEBAR_PANEL, 15.0).color(pal.muted))
-                        .child(
-                            text("جمع‌کردن")
-                                .font(medium(10.5))
-                                .color(pal.muted.mix(pal.text, 0.25)),
-                        ),
+                        .child(icon(&icons::SIDEBAR_PANEL, ICON_SM).color(pal.muted)),
                 ),
         )
         .child(
@@ -432,15 +422,15 @@ pub fn sidebar(s: &State, pal: &Palette) -> El {
 
 pub fn brand_mark(pal: &Palette) -> El {
     row()
-        .gap(8.0)
+        .gap(sp(2.0))
         .center_y()
         .child(
             el()
                 .key("brand-logo")
-                .size(24.0, 24.0)
+                .size(sp(6.0), sp(6.0))
                 .fill(pal.brand)
                 .center()
-                .child(icon(&icons::BOOK_OPEN, 15.0).color(pal.on_brand)),
+                .child(icon(&icons::BOOK_OPEN, ICON_SM).color(pal.on_brand)),
         )
         .child(
             text("کتابخانهٔ فارسی")

@@ -11,7 +11,8 @@ use crate::ui::components::{
 };
 use crate::ui::icons;
 use crate::ui::theme::{
-    GRID_MIN, Palette, R_INNER, R_PILL, body, bold, display, medium, mono, sans,
+    CTRL_LG, CTRL_SM, DETAIL_COVER_H, DETAIL_COVER_W, GRID_GAP, GRID_MIN, ICON_SM, ICON_XS,
+    Palette, PROGRESS_H, R_INNER, R_PILL, TEXTAREA_H, body, bold, display, medium, mono, sans, sp,
 };
 
 const LANGS: &[(&str, &str)] = &[
@@ -83,15 +84,15 @@ const SORTS: &[(&str, &str)] = &[
 fn grid_cols() -> El {
     // auto_fill (نه auto_fit) تا با یک یا چند نتیجه، کارت‌ها به عرض کل صفحه کشیده نشوند.
     // شبکه‌های جلد محور با فاصلهٔ سفید از هم جدا می‌شوند، نه با خط و کادر.
-    el().w_full().auto_fill_columns(GRID_MIN).gap(16.0)
+    el().w_full().auto_fill_columns(GRID_MIN).gap(GRID_GAP)
 }
 
 fn soft_divider(pal: &Palette) -> El {
-    el().w_full().h(1.0).fill(pal.border)
+    el().w_full().h(sp(0.25)).fill(pal.border)
 }
 
 fn filter_panel(s: &State, pal: &Palette) -> El {
-    let mut langs = row().flex_wrap().gap(2.0).w_full();
+    let mut langs = row().flex_wrap().gap(sp(0.5)).w_full();
     for (value, label) in LANGS {
         let active = s.filter_lang == *value;
         let v = value.to_string();
@@ -103,7 +104,7 @@ fn filter_panel(s: &State, pal: &Palette) -> El {
             move |st: &mut State| st.filter_lang = v.clone(),
         ));
     }
-    let mut exts = row().flex_wrap().gap(2.0).w_full();
+    let mut exts = row().flex_wrap().gap(sp(0.5)).w_full();
     for (value, label) in EXTS {
         let active = s.filter_ext == *value;
         let v = value.to_string();
@@ -115,7 +116,7 @@ fn filter_panel(s: &State, pal: &Palette) -> El {
             move |st: &mut State| st.filter_ext = v.clone(),
         ));
     }
-    let mut sizes = row().flex_wrap().gap(2.0).w_full();
+    let mut sizes = row().flex_wrap().gap(sp(0.5)).w_full();
     for (value, label) in FSIZES {
         let active = s.filter_fsize == *value;
         let v = value.to_string();
@@ -130,34 +131,34 @@ fn filter_panel(s: &State, pal: &Palette) -> El {
     let year = field(&s.filter_year, pal)
         .key("filter-year")
         .label("سال نشر")
-        .w(104.0)
-        .h(30.0)
+        .w(sp(26.0))
+        .h(CTRL_SM)
         .placeholder("مثلاً 2020", pal.muted)
         .on_edit(|st: &mut State| &mut st.filter_year);
     let author = field(&s.filter_author, pal)
         .key("filter-author")
         .label("نام نویسنده")
-        .w(170.0)
-        .h(30.0)
+        .w(sp(42.5))
+        .h(CTRL_SM)
         .placeholder("نام نویسنده", pal.muted)
         .on_edit(|st: &mut State| &mut st.filter_author);
     let publisher = field(&s.filter_publisher, pal)
         .key("filter-publisher")
         .label("نام ناشر")
-        .w(170.0)
-        .h(30.0)
+        .w(sp(42.5))
+        .h(CTRL_SM)
         .placeholder("نام ناشر", pal.muted)
         .on_edit(|st: &mut State| &mut st.filter_publisher);
 
     col()
         .key("filter-panel")
         .w_full()
-        .padding(10.0)
-        .gap(8.0)
+        .padding(sp(2.5))
+        .gap(sp(2.0))
         .child(
             col()
                 .key("filter-langs")
-                .gap(4.0)
+                .gap(sp(1.0))
                 .w_full()
                 .child(text("زبان").font(medium(10.5)).color(pal.text))
                 .child(langs),
@@ -165,20 +166,20 @@ fn filter_panel(s: &State, pal: &Palette) -> El {
         .child(
             col()
                 .key("filter-exts")
-                .gap(4.0)
+                .gap(sp(1.0))
                 .w_full()
                 .border_sides([1.0, 0.0, 0.0, 0.0], pal.border)
-                .pt(8.0)
+                .pt(sp(2.0))
                 .child(text("نوع فایل").font(medium(10.5)).color(pal.text))
                 .child(exts),
         )
         .child(
             col()
                 .key("filter-sizes")
-                .gap(4.0)
+                .gap(sp(1.0))
                 .w_full()
                 .border_sides([1.0, 0.0, 0.0, 0.0], pal.border)
-                .pt(8.0)
+                .pt(sp(2.0))
                 .child(text("حجم فایل").font(medium(10.5)).color(pal.text))
                 .child(sizes),
         )
@@ -187,24 +188,24 @@ fn filter_panel(s: &State, pal: &Palette) -> El {
                 .key("filter-fields")
                 .w_full()
                 .flex_wrap()
-                .gap(10.0)
+                .gap(sp(2.5))
                 .border_sides([1.0, 0.0, 0.0, 0.0], pal.border)
-                .pt(8.0)
+                .pt(sp(2.0))
                 .child(
                     col()
-                        .gap(3.0)
+                        .gap(sp(0.75))
                         .child(text("سال نشر (میلادی)").font(medium(10.0)).color(pal.muted))
                         .child(year),
                 )
                 .child(
                     col()
-                        .gap(3.0)
+                        .gap(sp(0.75))
                         .child(text("نویسنده").font(medium(10.0)).color(pal.muted))
                         .child(author),
                 )
                 .child(
                     col()
-                        .gap(3.0)
+                        .gap(sp(0.75))
                         .child(text("ناشر").font(medium(10.0)).color(pal.muted))
                         .child(publisher),
                 ),
@@ -215,9 +216,9 @@ fn filter_panel(s: &State, pal: &Palette) -> El {
                 .w_full()
                 .justify_between()
                 .center_y()
-                .gap(8.0)
+                .gap(sp(2.0))
                 .border_sides([1.0, 0.0, 0.0, 0.0], pal.border)
-                .pt(8.0)
+                .pt(sp(2.0))
                 .child(
                     text("فیلترها خودکار به جست‌وجوی گوگل‌مانند اضافه می‌شوند.")
                         .font(body(10.0))
@@ -278,14 +279,14 @@ fn search_bar(s: &State, pal: &Palette, key: &str) -> El {
         .key(format!("{key}-input"))
         .label("جست‌وجوی کتاب")
         .grow(1.0)
-        .h(38.0)
+        .h(CTRL_LG)
         .placeholder("نام کتاب، نویسنده یا موضوع…", pal.muted)
         .on_edit(|st: &mut State| &mut st.query_input)
         .on_submit(|st: &mut State, _| st.run_search(None));
     row()
         .key(format!("{key}-bar"))
         .w_full()
-        .gap(6.0)
+        .gap(sp(1.5))
         .center_y()
         .child(input)
         .child(button_with_icon(
@@ -327,7 +328,7 @@ fn latest_to_book(item: &LatestBook) -> Book {
 }
 
 fn topics_row(s: &State, pal: &Palette) -> El {
-    let mut topics = row().flex_wrap().gap(4.0).w_full();
+    let mut topics = row().flex_wrap().gap(sp(1.0)).w_full();
     for topic in [
         "برنامه‌نویسی",
         "هوش مصنوعی",
@@ -363,14 +364,14 @@ fn ai_status_badge(s: &State, pal: &Palette) -> El {
         ("هوش مصنوعی محلی", pal.muted)
     };
     row()
-        .gap(5.0)
+        .gap(sp(1.25))
         .center_y()
         .child(badge(label, color, pal))
 }
 
 pub fn home_view(s: &State, pal: &Palette) -> El {
     // صفحهٔ تصویرمحور: گروه‌ها با فاصله از هم جدا می‌شوند؛ جلدها بدون کادر و خط‌اند.
-    let mut page = col().key("home-page").w_full().gap(16.0);
+    let mut page = col().key("home-page").w_full().gap(sp(4.0));
 
     let header = row()
         .key("home-header")
@@ -378,12 +379,12 @@ pub fn home_view(s: &State, pal: &Palette) -> El {
         .flex_wrap()
         .justify_between()
         .center_y()
-        .gap(8.0)
+        .gap(sp(2.0))
         .child(
             col()
-                .gap(1.0)
+                .gap(sp(0.25))
                 .grow(1.0)
-                .min_w(220.0)
+                .min_w(sp(55.0))
                 .child(text("کتابخانهٔ فارسی").font(display(24.0)).color(pal.text))
                 .child(
                     text("جست‌وجو در میلیون‌ها کتاب، مقاله و مجلهٔ Library Genesis")
@@ -397,11 +398,11 @@ pub fn home_view(s: &State, pal: &Palette) -> El {
     let mut search_block = col()
         .key("home-search")
         .w_full()
-        .gap(8.0)
+        .gap(sp(2.0))
         .child(search_bar(s, pal, "home"));
     let filters = active_filter_labels(s);
     if !filters.is_empty() {
-        let mut chips = row().flex_wrap().gap(4.0).w_full();
+        let mut chips = row().flex_wrap().gap(sp(1.0)).w_full();
         for (index, label) in filters.iter().enumerate() {
             chips = chips.child(badge(label, pal.brand, pal).key(format!("active-filter-{index}")));
         }
@@ -411,7 +412,7 @@ pub fn home_view(s: &State, pal: &Palette) -> El {
         row()
             .key("home-topics")
             .w_full()
-            .gap(8.0)
+            .gap(sp(2.0))
             .center_y()
             .child(
                 text("پرجست‌وجو:")
@@ -431,12 +432,12 @@ pub fn home_view(s: &State, pal: &Palette) -> El {
         .w_full()
         .justify_between()
         .center_y()
-        .gap(8.0)
+        .gap(sp(2.0))
         .child(
             row()
-                .gap(7.0)
+                .gap(sp(1.75))
                 .center_y()
-                .child(icon(&icons::CLOCK, 15.0).color(pal.brand))
+                .child(icon(&icons::CLOCK, ICON_SM).color(pal.brand))
                 .child(
                     section_title(
                         "تازه‌ترین کتاب‌ها",
@@ -466,7 +467,7 @@ pub fn home_view(s: &State, pal: &Palette) -> El {
                 col()
                     .key("home-latest-loading")
                     .w_full()
-                    .gap(8.0)
+                    .gap(sp(2.0))
                     .child(loading_box("در حال دریافت تازه‌ترین کتاب‌ها…", pal).px(0.0))
                     .child(skeleton_grid(pal, 10)),
             );
@@ -476,7 +477,7 @@ pub fn home_view(s: &State, pal: &Palette) -> El {
                 col()
                     .key("home-latest-error")
                     .w_full()
-                    .gap(8.0)
+                    .gap(sp(2.0))
                     .child(error_box(error, pal))
                     .child(row().w_full().justify_end().child(small_button(
                         "home-latest-retry",
@@ -511,7 +512,7 @@ pub fn home_view(s: &State, pal: &Palette) -> El {
 
 
 fn sort_toolbar(s: &State, pal: &Palette) -> El {
-    let mut chips = row().flex_wrap().gap(2.0).center_y();
+    let mut chips = row().flex_wrap().gap(sp(0.5)).center_y();
     for (value, label) in SORTS {
         let active = s.sort_order == *value;
         let v = value.to_string();
@@ -528,7 +529,7 @@ fn sort_toolbar(s: &State, pal: &Palette) -> El {
     } else {
         &icons::ARROW_UP
     };
-    let mut tools = row().flex_wrap().gap(4.0).center_y();
+    let mut tools = row().flex_wrap().gap(sp(1.0)).center_y();
     if !s.sort_order.is_empty() {
         tools = tools.child(icon_button(
             "sort-dir",
@@ -563,9 +564,9 @@ fn sort_toolbar(s: &State, pal: &Palette) -> El {
 
     let sort_head = row()
         .flex_wrap()
-        .gap(3.0)
+        .gap(sp(0.75))
         .center_y()
-        .child(icon(&icons::SORT, 14.0).color(pal.muted))
+        .child(icon(&icons::SORT, ICON_XS).color(pal.muted))
         .child(
             text("مرتب‌سازی")
                 .font(medium(10.0))
@@ -578,15 +579,15 @@ fn sort_toolbar(s: &State, pal: &Palette) -> El {
         .key("sort-toolbar")
         .w_full()
         .gap(0.0)
-        .px(10.0)
-        .py(5.0)
+        .px(sp(2.5))
+        .py(sp(1.25))
         .child(
             row()
                 .w_full()
                 .flex_wrap()
                 .justify_between()
                 .center_y()
-                .gap(6.0)
+                .gap(sp(1.5))
                 .child(sort_head)
                 .child(tools),
         )
@@ -597,10 +598,10 @@ fn search_summary(result: &crate::core::types::SearchResult, pal: &Palette) -> E
         .key("search-summary")
         .w_full()
         .flex_wrap()
-        .gap(6.0)
+        .gap(sp(1.5))
         .center_y()
-        .px(10.0)
-        .py(6.0);
+        .px(sp(2.5))
+        .py(sp(1.5));
     info = info
         .child(
             text(format!("{} نتیجه", format_number(result.total as u64)))
@@ -630,14 +631,14 @@ fn search_summary(result: &crate::core::types::SearchResult, pal: &Palette) -> E
 pub fn search_view(s: &State, pal: &Palette) -> El {
     // نمای جست‌وجو: کنترل‌ها در یک گروه خط‌دار؛ نتیجهٔ شبکه‌ای با فاصله (تصویرمحور)
     // و نتیجهٔ لیستی با ردیف‌های خط‌دار نمایش داده می‌شود.
-    let mut page = col().w_full().gap(12.0);
+    let mut page = col().w_full().gap(sp(3.0));
 
     let mut controls = sheet(pal).key("search-controls");
     controls = controls.child(
         el()
             .key("search-bar-row")
             .w_full()
-            .padding(10.0)
+            .padding(sp(2.5))
             .child(search_bar(s, pal, "search-page")),
     );
     if s.filters_open {
@@ -677,7 +678,7 @@ pub fn search_view(s: &State, pal: &Palette) -> El {
             col()
                 .key("search-loading")
                 .w_full()
-                .gap(8.0)
+                .gap(sp(2.0))
                 .child(loading_box("در حال جست‌وجو در آینه‌های لایبجن…", pal).px(0.0))
                 .child(skeleton_grid(pal, 10)),
         ),
@@ -685,7 +686,7 @@ pub fn search_view(s: &State, pal: &Palette) -> El {
             col()
                 .key("search-error")
                 .w_full()
-                .gap(8.0)
+                .gap(sp(2.0))
                 .child(error_box(error, pal))
                 .child(row().w_full().justify_end().child(small_button(
                     "search-retry",
@@ -722,8 +723,8 @@ pub fn search_view(s: &State, pal: &Palette) -> El {
                 .key("search-pager")
                 .w_full()
                 .justify_center()
-                .gap(8.0)
-                .pt(2.0);
+                .gap(sp(2.0))
+                .pt(sp(0.5));
             if result.page > 1 {
                 nav = nav.child(small_button(
                     "search-prev",
@@ -756,13 +757,13 @@ pub fn search_view(s: &State, pal: &Palette) -> El {
 
 pub fn latest_view(s: &State, pal: &Palette) -> El {
     // صفحهٔ تصویرمحور: فاصلهٔ سفید بین گروه‌ها و کارت‌های بدون کادر.
-    let mut page = col().key("latest-page").w_full().gap(16.0);
+    let mut page = col().key("latest-page").w_full().gap(sp(4.0));
     let header = row()
         .key("latest-header")
         .w_full()
         .justify_between()
         .center_y()
-        .gap(8.0)
+        .gap(sp(2.0))
         .child(
             page_title(
                 "تازه‌ترین کتاب‌ها",
@@ -786,7 +787,7 @@ pub fn latest_view(s: &State, pal: &Palette) -> El {
                 col()
                     .key("latest-loading")
                     .w_full()
-                    .gap(8.0)
+                    .gap(sp(2.0))
                     .child(loading_box("در حال دریافت تازه‌ترین کتاب‌ها…", pal).px(0.0))
                     .child(skeleton_grid(pal, 15)),
             );
@@ -796,7 +797,7 @@ pub fn latest_view(s: &State, pal: &Palette) -> El {
                 col()
                     .key("latest-error")
                     .w_full()
-                    .gap(8.0)
+                    .gap(sp(2.0))
                     .child(error_box(error, pal))
                     .child(row().w_full().justify_end().child(small_button(
                         "latest-retry",
@@ -828,8 +829,8 @@ pub fn latest_view(s: &State, pal: &Palette) -> El {
                 .key("latest-pager")
                 .w_full()
                 .justify_center()
-                .gap(8.0)
-                .pt(2.0);
+                .gap(sp(2.0))
+                .pt(sp(0.5));
             if s.latest_page > 1 {
                 nav = nav.child(small_button(
                     "latest-prev",
@@ -862,7 +863,7 @@ pub fn latest_view(s: &State, pal: &Palette) -> El {
 }
 
 fn meta_chip_row(book: &Book, pal: &Palette) -> El {
-    let mut row_el = row().flex_wrap().justify_start().gap(3.0).w_full();
+    let mut row_el = row().flex_wrap().justify_start().gap(sp(0.75)).w_full();
     if !book.extension.is_empty() {
         row_el = row_el.child(meta_tag(&book.extension.to_uppercase(), pal));
     }
@@ -882,7 +883,7 @@ fn meta_chip_row(book: &Book, pal: &Palette) -> El {
 }
 
 fn description_card(s: &State, book: &Book, pal: &Palette) -> El {
-    let mut card_el = col().w_full().padding(12.0).gap(8.0);
+    let mut card_el = col().w_full().padding(sp(3.0)).gap(sp(2.0));
     card_el = card_el.child(section_title(
         "دربارهٔ کتاب",
         Some("ترجمهٔ فارسی در صورت آماده‌بودن مدل، در کنار متن اصلی بدون تغییر"),
@@ -912,7 +913,7 @@ fn description_card(s: &State, book: &Book, pal: &Palette) -> El {
             text: partial,
             stage,
         } => {
-            let mut block = col().gap(6.0).w_full();
+            let mut block = col().gap(sp(1.5)).w_full();
             let label = if *total > 0 {
                 format!(
                     "ترجمهٔ فارسی · {} از {} بخش",
@@ -968,7 +969,7 @@ fn description_card(s: &State, book: &Book, pal: &Palette) -> El {
         }
         TranslateState::Ready { text: translated } => {
             let block = col()
-                .gap(6.0)
+                .gap(sp(1.5))
                 .w_full()
                 .child(
                     row()
@@ -990,7 +991,7 @@ fn description_card(s: &State, book: &Book, pal: &Palette) -> El {
         }
         TranslateState::Error(error) => {
             let mut block = col()
-                .gap(6.0)
+                .gap(sp(1.5))
                 .w_full()
                 .child(text("ترجمهٔ فارسی در دسترس نیست").font(medium(11.0)).color(pal.gold))
                 .child(
@@ -1019,7 +1020,7 @@ fn description_card(s: &State, book: &Book, pal: &Palette) -> El {
         TranslateState::Skipped => {}
     }
     if !book.description.trim().is_empty() {
-        let mut original = col().gap(5.0).w_full();
+        let mut original = col().gap(sp(1.25)).w_full();
         original = original.child(text("متن اصلی").font(medium(11.0)).color(pal.muted));
         original = original.child(
             text(book.description.clone())
@@ -1032,10 +1033,10 @@ fn description_card(s: &State, book: &Book, pal: &Palette) -> El {
         );
         card_el = card_el.child(
             col()
-                .gap(6.0)
+                .gap(sp(1.5))
                 .w_full()
                 .border_sides([1.0, 0.0, 0.0, 0.0], pal.border)
-                .pt(8.0)
+                .pt(sp(2.0))
                 .child(original),
         );
     }
@@ -1046,7 +1047,7 @@ fn download_inline(s: &State, book: &Book, pal: &Palette) -> El {
     let Some(task) = s.core.download_task(&book.id) else {
         return col();
     };
-    let mut block = col().gap(4.0).w_full();
+    let mut block = col().gap(sp(1.0)).w_full();
     if task.state == "downloading" {
         let percent = task.percent();
         block = block.child(
@@ -1071,7 +1072,7 @@ fn download_inline(s: &State, book: &Book, pal: &Palette) -> El {
                     .dir(Direction::Ltr),
                 ),
         );
-        block = block.child(progress_bar(task.fraction(), pal.brand, pal, 4.0).key("dl-active-bar"));
+        block = block.child(progress_bar(task.fraction(), pal.brand, pal, PROGRESS_H).key("dl-active-bar"));
         if task.speed_bps > 1024 {
             block = block.child(
                 text(format!("سرعت: {}/s", format_bytes(task.speed_bps)))
@@ -1085,9 +1086,9 @@ fn download_inline(s: &State, book: &Book, pal: &Palette) -> El {
             row()
                 .key("dl-done-row")
                 .flex_wrap()
-                .gap(8.0)
+                .gap(sp(2.0))
                 .center_y()
-                .child(icon(&icons::DOWNLOADED, 15.0).color(pal.emerald))
+                .child(icon(&icons::DOWNLOADED, ICON_SM).color(pal.emerald))
                 .child(
                     text(format!("دانلود شد · {}", task.filename))
                         .font(medium(10.5))
@@ -1110,9 +1111,9 @@ fn download_inline(s: &State, book: &Book, pal: &Palette) -> El {
             row()
                 .key("dl-error-row")
                 .flex_wrap()
-                .gap(8.0)
+                .gap(sp(2.0))
                 .center_y()
-                .child(icon(&icons::ALERT, 14.0).color(pal.rose))
+                .child(icon(&icons::ALERT, ICON_XS).color(pal.rose))
                 .child(
                     text(task.error.clone().unwrap_or_else(|| "دانلود ناموفق بود".into()))
                         .font(body(10.5))
@@ -1134,7 +1135,7 @@ fn download_inline(s: &State, book: &Book, pal: &Palette) -> El {
     el()
         .key("detail-download-inline")
         .w_full()
-        .pt(8.0)
+        .pt(sp(2.0))
         .border_sides([1.0, 0.0, 0.0, 0.0], pal.border)
         .child(block)
 }
@@ -1142,8 +1143,8 @@ fn download_inline(s: &State, book: &Book, pal: &Palette) -> El {
 fn detail_skeleton(pal: &Palette) -> El {
     let cover = el()
         .key("detail-skel-cover")
-        .w(200.0)
-        .h(286.0)
+        .w(DETAIL_COVER_W)
+        .h(DETAIL_COVER_H)
         .shrink()
         .clip_rounded(R_INNER)
         .fill(pal.surface2)
@@ -1152,27 +1153,27 @@ fn detail_skeleton(pal: &Palette) -> El {
     let info = col()
         .grow(1.0)
         .min_w(0.0)
-        .gap(9.0)
-        .child(el().w_frac(0.72).h(22.0).fill(pal.surface2))
-        .child(el().w_frac(0.42).h(13.0).fill(pal.surface2))
+        .gap(sp(2.25))
+        .child(el().w_frac(0.72).h(sp(5.5)).fill(pal.surface2))
+        .child(el().w_frac(0.42).h(sp(3.25)).fill(pal.surface2))
         .child(
             row()
-                .gap(5.0)
-                .child(el().w(50.0).h(19.0).fill(pal.surface2))
-                .child(el().w(64.0).h(19.0).fill(pal.surface2))
-                .child(el().w(48.0).h(19.0).fill(pal.surface2)),
+                .gap(sp(1.25))
+                .child(el().w(sp(12.5)).h(sp(4.75)).fill(pal.surface2))
+                .child(el().w(sp(16.0)).h(sp(4.75)).fill(pal.surface2))
+                .child(el().w(sp(12.0)).h(sp(4.75)).fill(pal.surface2)),
         )
         .child(
             row()
-                .gap(6.0)
-                .child(el().w(112.0).h(32.0).fill(pal.surface2))
-                .child(el().w(92.0).h(32.0).fill(pal.surface2)),
+                .gap(sp(1.5))
+                .child(el().w(sp(28.0)).h(sp(8.0)).fill(pal.surface2))
+                .child(el().w(sp(23.0)).h(sp(8.0)).fill(pal.surface2)),
         );
     row()
         .key("detail-skeleton")
         .w_full()
-        .gap(14.0)
-        .padding(12.0)
+        .gap(sp(3.5))
+        .padding(sp(3.0))
         .items_start()
         .child(cover)
         .child(info)
@@ -1183,10 +1184,10 @@ pub fn detail_view(s: &State, pal: &Palette) -> El {
     let mut top = row()
         .key("detail-top")
         .w_full()
-        .gap(4.0)
+        .gap(sp(1.0))
         .center_y()
-        .px(6.0)
-        .py(4.0);
+        .px(sp(1.5))
+        .py(sp(1.0));
     top = top.child(ghost_button(
         "detail-back",
         "بازگشت",
@@ -1228,8 +1229,8 @@ pub fn detail_view(s: &State, pal: &Palette) -> El {
                             .color(pal.muted)
                             .align(Align::Start)
                             .w_full()
-                            .px(12.0)
-                            .py(7.0)
+                            .px(sp(3.0))
+                            .py(sp(1.75))
                             .border_sides([0.0, 0.0, 1.0, 0.0], pal.border),
                     )
                     .child(detail_skeleton(pal)),
@@ -1240,8 +1241,8 @@ pub fn detail_view(s: &State, pal: &Palette) -> El {
                 col()
                     .key("detail-error")
                     .w_full()
-                    .padding(10.0)
-                    .gap(8.0)
+                    .padding(sp(2.5))
+                    .gap(sp(2.0))
                     .border_sides([1.0, 0.0, 0.0, 0.0], pal.border)
                     .child(error_box(error, pal))
                     .child(row().w_full().justify_end().child(button(
@@ -1261,11 +1262,11 @@ pub fn detail_view(s: &State, pal: &Palette) -> El {
                 book.cover_bucket,
                 &book.title,
                 &book.isbn,
-                200.0,
-                286.0,
+                DETAIL_COVER_W,
+                DETAIL_COVER_H,
                 pal,
             );
-            let mut info = col().grow(1.0).min_w(0.0).gap(6.0).items_start();
+            let mut info = col().grow(1.0).min_w(0.0).gap(sp(1.5)).items_start();
             info = info
                 .child(
                     text(book.title.clone())
@@ -1294,7 +1295,7 @@ pub fn detail_view(s: &State, pal: &Palette) -> El {
                 .map(|t| t.state == "downloading")
                 .unwrap_or(false);
             let done = task.as_ref().map(|t| t.state == "done").unwrap_or(false);
-            let mut actions = row().flex_wrap().justify_start().gap(6.0).w_full();
+            let mut actions = row().flex_wrap().justify_start().gap(sp(1.5)).w_full();
             let has_source = book.download_url.is_some()
                 || (book.md5.len() == 32
                     && book.md5.chars().all(|c| c.is_ascii_hexdigit()));
@@ -1323,13 +1324,13 @@ pub fn detail_view(s: &State, pal: &Palette) -> El {
             } else if downloading {
                 actions = actions.child(
                     row()
-                        .h(32.0)
-                        .px(10.0)
-                        .gap(6.0)
+                        .h(sp(8.0))
+                        .px(sp(2.5))
+                        .gap(sp(1.5))
                         .center_y()
                         .fill(pal.brand_soft)
                         .border(1.0, pal.brand.alpha(0.55))
-                        .child(icon(&icons::DOWNLOAD, 14.0).color(pal.brand))
+                        .child(icon(&icons::DOWNLOAD, ICON_XS).color(pal.brand))
                         .child(
                             text(format!(
                                 "در حال دانلود {}٪",
@@ -1374,8 +1375,8 @@ pub fn detail_view(s: &State, pal: &Palette) -> El {
                 row()
                     .key("detail-hero")
                     .w_full()
-                    .padding(12.0)
-                    .gap(14.0)
+                    .padding(sp(3.0))
+                    .gap(sp(3.5))
                     .items_start()
                     .border_sides([1.0, 0.0, 0.0, 0.0], pal.border)
                     .child(cover)
@@ -1396,10 +1397,10 @@ pub fn detail_view(s: &State, pal: &Palette) -> El {
                     };
                     let row_el = row()
                         .w_full()
-                        .gap(8.0)
+                        .gap(sp(2.0))
                         .center_y()
-                        .px(10.0)
-                        .py(6.0)
+                        .px(sp(2.5))
+                        .py(sp(1.5))
                         .border_sides([1.0, 0.0, 0.0, 0.0], pal.border)
                         .child(
                             text(if mirror.label.is_empty() {
@@ -1438,8 +1439,8 @@ pub fn detail_view(s: &State, pal: &Palette) -> El {
                         .child(
                             el()
                                 .w_full()
-                                .px(12.0)
-                                .py(8.0)
+                                .px(sp(3.0))
+                                .py(sp(2.0))
                                 .child(section_title(
                                     "آینه‌های دانلود",
                                     Some("لینک‌های جایگزین در مرورگر سیستم باز می‌شوند"),
@@ -1482,8 +1483,8 @@ pub fn detail_view(s: &State, pal: &Palette) -> El {
                     .child(
                         el()
                             .w_full()
-                            .px(12.0)
-                            .py(8.0)
+                            .px(sp(3.0))
+                            .py(sp(2.0))
                             .border_sides([0.0, 0.0, 1.0, 0.0], pal.border)
                             .child(section_title("مشخصات", None, pal)),
                     )
@@ -1501,8 +1502,8 @@ pub fn detail_view(s: &State, pal: &Palette) -> El {
                     col()
                         .key("detail-tags")
                         .w_full()
-                        .padding(10.0)
-                        .gap(4.0)
+                        .padding(sp(2.5))
+                        .gap(sp(1.0))
                         .border_sides([1.0, 0.0, 0.0, 0.0], pal.border)
                         .child(text("برچسب‌ها").font(medium(11.5)).color(pal.text))
                         .child(
@@ -1523,7 +1524,7 @@ pub fn detail_view(s: &State, pal: &Palette) -> El {
                         .color(pal.gold)
                         .wrap()
                         .w_full()
-                        .padding(10.0)
+                        .padding(sp(2.5))
                         .border_sides([1.0, 0.0, 0.0, 0.0], pal.border),
                 );
             }
@@ -1547,7 +1548,7 @@ fn bookmark_tile(s: &State, bookmark: &SavedBook, pal: &Palette) -> El {
         0.0,
         pal,
     );
-    let mut info = col().w_full().min_w(0.0).gap(4.0).pt(8.0).pb(4.0).px(1.0);
+    let mut info = col().w_full().min_w(0.0).gap(sp(1.0)).pt(sp(2.0)).pb(sp(1.0)).px(sp(0.25));
     info = info
         .child(
             text(book.title.clone())
@@ -1555,7 +1556,7 @@ fn bookmark_tile(s: &State, bookmark: &SavedBook, pal: &Palette) -> El {
                 .color(pal.text)
                 .wrap()
                 .max_lines(2)
-                .min_h(34.0)
+                .min_h(sp(8.5))
                 .align(Align::Start)
                 .w_full(),
         )
@@ -1587,10 +1588,10 @@ fn bookmark_tile(s: &State, bookmark: &SavedBook, pal: &Palette) -> El {
         .role("button")
         .label("حذف از نشان‌شده‌ها")
         .focusable(true)
-        .h(28.0)
+        .h(CTRL_SM)
         .grow(1.0)
         .center()
-        .gap(4.0)
+        .gap(sp(1.0))
         .fill(Color::TRANSPARENT)
         .hover_fill(pal.rose.mix(pal.surface, 0.90))
         .press_scale(0.99)
@@ -1602,8 +1603,8 @@ fn bookmark_tile(s: &State, bookmark: &SavedBook, pal: &Palette) -> El {
             crate::core::storage::save_preferences(&st.prefs);
             st.notify("از نشان‌شده‌ها حذف شد");
         })
-        .child(icon(&icons::TRASH, 13.0).color(pal.rose))
-        .child(text("حذف", ).font(medium(10.0)).color(pal.rose));
+        .child(icon(&icons::TRASH, ICON_XS).color(pal.rose))
+        .child(text("حذف").font(medium(10.0)).color(pal.rose));
 
     let open_btn = if can_open {
         let open_id = id.clone();
@@ -1612,10 +1613,10 @@ fn bookmark_tile(s: &State, bookmark: &SavedBook, pal: &Palette) -> El {
             .role("button")
             .label("مشاهدهٔ جزئیات کتاب")
             .focusable(true)
-            .h(28.0)
+            .h(CTRL_SM)
             .grow(1.0)
             .center()
-            .gap(4.0)
+            .gap(sp(1.0))
             .fill(Color::TRANSPARENT)
             .border_sides([0.0, 0.0, 0.0, 1.0], pal.border)
             .hover_fill(pal.surface2)
@@ -1627,11 +1628,11 @@ fn bookmark_tile(s: &State, bookmark: &SavedBook, pal: &Palette) -> El {
                     .font(medium(10.0))
                     .color(pal.text.mix(pal.muted, 0.15)),
             )
-            .child(icon(&icons::FORWARD, 13.0).color(pal.muted))
+            .child(icon(&icons::FORWARD, ICON_XS).color(pal.muted))
     } else {
         el()
             .key(format!("bookmark-open-{id}"))
-            .h(28.0)
+            .h(CTRL_SM)
             .grow(1.0)
             .center()
             .border_sides([0.0, 0.0, 0.0, 1.0], pal.border)
@@ -1655,7 +1656,7 @@ fn bookmark_tile(s: &State, bookmark: &SavedBook, pal: &Palette) -> El {
                 .key(format!("bookmark-footer-{}", bookmark.id))
                 .w_full()
                 .gap(0.0)
-                .pt(6.0)
+                .pt(sp(1.5))
                 .border_sides([1.0, 0.0, 0.0, 0.0], pal.border)
                 .child(open_btn)
                 .child(remove_btn),
@@ -1663,7 +1664,7 @@ fn bookmark_tile(s: &State, bookmark: &SavedBook, pal: &Palette) -> El {
 }
 
 pub fn bookmarks_view(s: &State, pal: &Palette) -> El {
-    let mut page = col().key("bookmarks-page").w_full().gap(16.0);
+    let mut page = col().key("bookmarks-page").w_full().gap(sp(4.0));
     page = page.child(page_title(
         "نشان‌شده‌ها",
         Some("کتاب‌هایی که برای بعد ذخیره کرده‌ای؛ روی همین دستگاه در preferences.json نگهداری می‌شوند."),
@@ -1685,7 +1686,7 @@ pub fn bookmarks_view(s: &State, pal: &Palette) -> El {
 }
 
 pub fn for_you_view(s: &State, pal: &Palette) -> El {
-    let mut page = col().key("for-you-page").w_full().gap(16.0);
+    let mut page = col().key("for-you-page").w_full().gap(sp(4.0));
     page = page.child(page_title(
         "پیشنهاد هوشمند",
         Some("یک موضوع، عنوان یا توضیح بنویس تا کتاب‌های واقعی با شباهت معنایی رتبه‌بندی شوند."),
@@ -1709,7 +1710,7 @@ pub fn for_you_view(s: &State, pal: &Palette) -> El {
         .key("for-you-input")
         .label("موضوع پیشنهاد هوشمند")
         .grow(1.0)
-        .h(36.0)
+        .h(CTRL_LG)
         .placeholder("مثلاً: کتاب‌هایی دربارهٔ هوش مصنوعی و یادگیری ماشین", pal.muted)
         .on_edit(|st: &mut State| &mut st.for_you_input)
         .on_submit(|st: &mut State, _| st.start_for_you());
@@ -1717,12 +1718,12 @@ pub fn for_you_view(s: &State, pal: &Palette) -> El {
         sheet(pal).key("for-you-form").child(
             col()
                 .w_full()
-                .padding(10.0)
-                .gap(6.0)
+                .padding(sp(2.5))
+                .gap(sp(1.5))
                 .child(
                     row()
                         .w_full()
-                        .gap(6.0)
+                        .gap(sp(1.5))
                         .center_y()
                         .child(input)
                         .child(button_with_icon(
@@ -1737,7 +1738,7 @@ pub fn for_you_view(s: &State, pal: &Palette) -> El {
                 .child(
                     row()
                         .flex_wrap()
-                        .gap(6.0)
+                        .gap(sp(1.5))
                         .center_y()
                         .child(badge(ai_label, ai_color, pal))
                         .child(
@@ -1769,7 +1770,7 @@ pub fn for_you_view(s: &State, pal: &Palette) -> El {
             col()
                 .key("for-you-loading")
                 .w_full()
-                .gap(8.0)
+                .gap(sp(2.0))
                 .child(loading_box("در حال امتیازدهی و چیدن پیشنهادها…", pal).px(0.0))
                 .child(skeleton_grid(pal, 12)),
         ),
@@ -1798,7 +1799,7 @@ pub fn for_you_view(s: &State, pal: &Palette) -> El {
 }
 
 pub fn batch_view(s: &State, pal: &Palette) -> El {
-    let mut page = col().key("batch-page").w_full().gap(12.0);
+    let mut page = col().key("batch-page").w_full().gap(sp(3.0));
     page = page.child(page_title(
         "جست‌وجوی دسته‌ای",
         Some("هر خط یک عبارت جست‌وجوست (حداکثر ۲۰ خط)؛ برای هر عبارت تعداد نتایج واقعی و خطاها نمایش داده می‌شود."),
@@ -1808,9 +1809,9 @@ pub fn batch_view(s: &State, pal: &Palette) -> El {
         .key("batch-input")
         .label("عبارت‌های جست‌وجوی دسته‌ای")
         .placeholder("هر خط یک عبارت…", pal.muted)
-        .h(132.0)
+        .h(TEXTAREA_H)
         .w_full()
-        .padding(9.0)
+        .padding(sp(2.25))
         .radius(R_INNER)
         .fill(pal.surface2)
         .border(1.0, pal.control)
@@ -1824,13 +1825,13 @@ pub fn batch_view(s: &State, pal: &Palette) -> El {
         col()
             .key("batch-form")
             .w_full()
-            .padding(10.0)
-            .gap(8.0)
+            .padding(sp(2.5))
+            .gap(sp(2.0))
             .child(input)
             .child(
                 row()
                     .w_full()
-                    .gap(8.0)
+                    .gap(sp(2.0))
                     .center_y()
                     .child(button_with_icon(
                         "batch-run",
@@ -1871,10 +1872,10 @@ pub fn batch_view(s: &State, pal: &Palette) -> El {
             let mut line = row()
                 .key(format!("batch-row-{index}"))
                 .w_full()
-                .gap(8.0)
+                .gap(sp(2.0))
                 .center_y()
-                .px(10.0)
-                .py(7.0)
+                .px(sp(2.5))
+                .py(sp(1.75))
                 .border_sides([1.0, 0.0, 0.0, 0.0], pal.border)
                 .child(
                     text(row_item.query.clone())
@@ -1888,7 +1889,7 @@ pub fn batch_view(s: &State, pal: &Palette) -> El {
                     text(format!("خطا: {error}"))
                         .font(body(10.0))
                         .color(pal.rose)
-                        .max_w(260.0)
+                        .max_w(sp(65.0))
                         .truncate(),
                 );
             } else {
@@ -1918,9 +1919,9 @@ fn option_toggle(
         .role("button")
         .label(label)
         .focusable(true)
-        .h(28.0)
-        .px(8.0)
-        .gap(5.0)
+        .h(CTRL_SM)
+        .px(sp(2.0))
+        .gap(sp(1.25))
         .center_y()
         .radius(R_PILL)
         .fill(if active { pal.brand_soft } else { pal.surface2 })
@@ -1933,7 +1934,7 @@ fn option_toggle(
         .press_scale(0.98)
         .focus_ring(2.0, 2.0, pal.brand)
         .on_press(on_press)
-        .child(icon(glyph, 14.0).color(if active { pal.brand } else { pal.muted }))
+        .child(icon(glyph, ICON_XS).color(if active { pal.brand } else { pal.muted }))
         .child(
             text(label.to_string())
                 .font(medium(11.0))
@@ -1954,20 +1955,20 @@ fn settings_card(
         .w_full()
         .min_w(0.0)
         .fill(pal.surface)
-        .gap(8.0)
-        .padding(10.0)
+        .gap(sp(2.0))
+        .padding(sp(2.5))
         .child(
             row()
                 .w_full()
-                .gap(7.0)
+                .gap(sp(1.75))
                 .center_y()
                 .child(
                     el()
-                        .size(24.0, 24.0)
+                        .size(sp(6.0), sp(6.0))
                         .fill(pal.surface2)
                         .center()
                         .shrink()
-                        .child(icon(glyph, 13.0).color(pal.brand)),
+                        .child(icon(glyph, ICON_XS).color(pal.brand)),
                 )
                 .child(section_title(title, subtitle, pal).grow(1.0)),
         )
@@ -1977,7 +1978,7 @@ fn settings_card(
 
 fn downloads_settings(s: &State, pal: &Palette) -> El {
     let tasks = s.core.download_tasks();
-    let mut content = col().w_full().gap(6.0);
+    let mut content = col().w_full().gap(sp(1.5));
     content = content.child(
         row()
             .key("downloads-summary")
@@ -1985,7 +1986,7 @@ fn downloads_settings(s: &State, pal: &Palette) -> El {
             .flex_wrap()
             .justify_between()
             .center_y()
-            .gap(8.0)
+            .gap(sp(2.0))
             .child(
                 text(format!(
                     "{} مورد · مسیر: {}",
@@ -2013,7 +2014,7 @@ fn downloads_settings(s: &State, pal: &Palette) -> El {
                 .color(pal.muted)
                 .wrap()
                 .w_full()
-                .pt(3.0),
+                .pt(sp(0.75)),
         );
     } else {
         for task in tasks.into_iter().take(12) {
@@ -2025,12 +2026,12 @@ fn downloads_settings(s: &State, pal: &Palette) -> El {
             let mut item = col()
                 .key(format!("dl-{}", task.id))
                 .w_full()
-                .gap(3.0)
-                .py(7.0)
+                .gap(sp(0.75))
+                .py(sp(1.75))
                 .border_sides([1.0, 0.0, 0.0, 0.0], pal.border);
             let mut head = row()
                 .w_full()
-                .gap(6.0)
+                .gap(sp(1.5))
                 .center_y()
                 .child(
                     text(task.filename.clone())
@@ -2051,7 +2052,7 @@ fn downloads_settings(s: &State, pal: &Palette) -> El {
             item = item.child(head.key("dl-head"));
             if task.state == "downloading" {
                 item = item.child(
-                    progress_bar(task.fraction(), pal.brand, pal, 4.0).key("dl-progress"),
+                    progress_bar(task.fraction(), pal.brand, pal, PROGRESS_H).key("dl-progress"),
                 );
                 let mut meta = format!(
                     "{} / {}",
@@ -2078,7 +2079,7 @@ fn downloads_settings(s: &State, pal: &Palette) -> El {
                         .w_full(),
                 );
             }
-            let mut buttons = row().key("dl-actions").flex_wrap().gap(6.0).w_full();
+            let mut buttons = row().key("dl-actions").flex_wrap().gap(sp(1.5)).w_full();
             if task.state == "done" {
                 let path = task.path.clone();
                 buttons = buttons.child(small_button(
@@ -2125,14 +2126,14 @@ fn model_settings(s: &State, pal: &Palette) -> El {
         "error" => ("خطا در دانلود", pal.rose),
         _ => ("در انتظار", pal.muted),
     };
-    let mut content = col().w_full().gap(6.0);
+    let mut content = col().w_full().gap(sp(1.5));
     content = content.child(
         row()
             .w_full()
             .flex_wrap()
             .justify_between()
             .center_y()
-            .gap(6.0)
+            .gap(sp(1.5))
             .child(
                 text(format!(
                     "{} از {} ({}٪)",
@@ -2189,7 +2190,7 @@ fn model_settings(s: &State, pal: &Palette) -> El {
         row()
             .w_full()
             .flex_wrap()
-            .gap(6.0)
+            .gap(sp(1.5))
             .child(small_button(
                 "models-retry",
                 "تلاش دوباره / بررسی مجدد",
@@ -2208,12 +2209,12 @@ fn ai_settings(s: &State, pal: &Palette) -> El {
         "error" => ("خطا", pal.rose),
         _ => ("در انتظار مدل‌ها", pal.muted),
     };
-    let mut content = col().w_full().gap(5.0);
+    let mut content = col().w_full().gap(sp(1.25));
     content = content.child(
         row()
             .w_full()
             .flex_wrap()
-            .gap(6.0)
+            .gap(sp(1.5))
             .center_y()
             .child(badge(ai_label.0, ai_label.1, pal))
             .child(
@@ -2247,7 +2248,7 @@ fn ai_settings(s: &State, pal: &Palette) -> El {
 }
 
 fn probe_card_body(s: &State, pal: &Palette) -> El {
-    let mut content = col().key("probe-body").w_full().gap(5.0);
+    let mut content = col().key("probe-body").w_full().gap(sp(1.25));
     if let Some(result) = s.status.probe.as_ref() {
         let reachable = result.reachable;
         content = content.child(
@@ -2267,9 +2268,9 @@ fn probe_card_body(s: &State, pal: &Palette) -> El {
                 row()
                     .key(format!("probe-attempt-{index}"))
                     .w_full()
-                    .gap(8.0)
+                    .gap(sp(2.0))
                     .center_y()
-                    .py(5.0)
+                    .py(sp(1.25))
                     .border_sides([1.0, 0.0, 0.0, 0.0], pal.border)
                     .child(badge(
                         if attempt.ok { "پاسخ داد" } else { "بی‌پاسخ" },
@@ -2298,7 +2299,7 @@ fn probe_card_body(s: &State, pal: &Palette) -> El {
         content = content.child(
             row()
                 .key("probe-loading")
-                .gap(8.0)
+                .gap(sp(2.0))
                 .center_y()
                 .child(text("…").font(display(18.0)).color(pal.brand))
                 .child(text("در حال بررسی آینه‌ها…").font(body(11.0)).color(pal.muted)),
@@ -2308,7 +2309,7 @@ fn probe_card_body(s: &State, pal: &Palette) -> El {
             col()
                 .key("probe-error")
                 .w_full()
-                .gap(4.0)
+                .gap(sp(1.0))
                 .child(badge("بررسی ناموفق", pal.rose, pal))
                 .child(
                     text(error.clone())
@@ -2366,7 +2367,7 @@ fn update_settings(s: &State, pal: &Palette) -> El {
                 .key("update-available-line")
                 .w_full()
                 .flex_wrap()
-                .gap(8.0)
+                .gap(sp(2.0))
                 .center_y()
                 .child(
                     text(format!("نسخهٔ فعلی: {}", env!("CARGO_PKG_VERSION")))
@@ -2412,13 +2413,13 @@ fn update_settings(s: &State, pal: &Palette) -> El {
         );
     }
 
-    let mut content = col().key("update-body").w_full().gap(6.0);
+    let mut content = col().key("update-body").w_full().gap(sp(1.5));
     content = content.child(
         row()
             .key("update-summary")
             .w_full()
             .flex_wrap()
-            .gap(6.0)
+            .gap(sp(1.5))
             .center_y()
             .child(
                 text(format!("نسخهٔ فعلی: {}", env!("CARGO_PKG_VERSION")))
@@ -2435,7 +2436,7 @@ fn update_settings(s: &State, pal: &Palette) -> El {
             } else {
                 0.0
             };
-            content = content.child(progress_bar(fraction, pal.brand, pal, 4.0).key("update-progress"));
+            content = content.child(progress_bar(fraction, pal.brand, pal, PROGRESS_H).key("update-progress"));
             content = content.child(
                 text(format!(
                     "{} از {}",
@@ -2478,7 +2479,7 @@ fn update_settings(s: &State, pal: &Palette) -> El {
     content = content.child(
         row()
             .key("update-check-row")
-            .gap(6.0)
+            .gap(sp(1.5))
             .child(small_button(
                 "update-check",
                 "بررسی به‌روزرسانی",
@@ -2493,7 +2494,7 @@ fn update_settings(s: &State, pal: &Palette) -> El {
 }
 
 fn about_settings(pal: &Palette) -> El {
-    let mut content = col().w_full().gap(5.0);
+    let mut content = col().w_full().gap(sp(1.25));
     for (title, description) in [
         (
             "داده‌ها",
@@ -2514,7 +2515,7 @@ fn about_settings(pal: &Palette) -> El {
     ] {
         content = content.child(
             col()
-                .gap(1.0)
+                .gap(sp(0.25))
                 .w_full()
                 .child(text(title.to_string()).font(medium(11.0)).color(pal.text))
                 .child(
@@ -2530,7 +2531,7 @@ fn about_settings(pal: &Palette) -> El {
 }
 
 pub fn settings_view(s: &State, pal: &Palette) -> El {
-    let mut page = col().key("settings-page").w_full().gap(12.0);
+    let mut page = col().key("settings-page").w_full().gap(sp(3.0));
     page = page.child(page_title(
         "تنظیمات",
         Some("نمایش، مدل‌های هوش مصنوعی، دانلودها، به‌روزرسانی و وضعیت سامانه در یک‌جا"),
@@ -2541,11 +2542,11 @@ pub fn settings_view(s: &State, pal: &Palette) -> El {
 
     let appearance_body = col()
         .w_full()
-        .gap(6.0)
+        .gap(sp(1.5))
         .child(
             row()
                 .flex_wrap()
-                .gap(4.0)
+                .gap(sp(1.0))
                 .child(option_toggle(
                     "theme-dark",
                     "تیره",
@@ -2584,7 +2585,7 @@ pub fn settings_view(s: &State, pal: &Palette) -> El {
         .key("settings-top-row")
         .w_full()
         .equal_columns(2)
-        .gap(1.0)
+        .gap(sp(0.25))
         .fill(pal.border)
         .child(settings_card(
             "settings-appearance",
@@ -2653,7 +2654,7 @@ pub fn settings_view(s: &State, pal: &Palette) -> El {
         .key("settings-bottom-row")
         .w_full()
         .equal_columns(2)
-        .gap(1.0)
+        .gap(sp(0.25))
         .fill(pal.border)
         .child(settings_card(
             "settings-system",
@@ -2686,7 +2687,7 @@ pub fn status_view(s: &State, pal: &Palette) -> El {
 }
 
 pub fn about_view(pal: &Palette) -> El {
-    let mut page = col().key("about-page").w_full().gap(12.0);
+    let mut page = col().key("about-page").w_full().gap(sp(3.0));
     page = page.child(page_title(
         "دربارهٔ کتابخانهٔ فارسی",
         Some("نسخهٔ بومی، سریع و راست‌به‌چپ Library Genesis با Rune و Rust"),
@@ -2705,8 +2706,8 @@ pub fn about_view(pal: &Palette) -> El {
         el()
             .key("about-version")
             .w_full()
-            .px(11.0)
-            .py(8.0)
+            .px(sp(2.75))
+            .py(sp(2.0))
             .border_sides([1.0, 0.0, 0.0, 0.0], pal.border)
             .child(
                 text(format!("نسخهٔ برنامه: {}", env!("CARGO_PKG_VERSION")))

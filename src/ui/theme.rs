@@ -3,33 +3,72 @@ use rune::tok::TextStyle;
 
 pub const FONTS: &[&[u8]] = &[include_bytes!("../../assets/fonts/Dastkhat-Variable.ttf")];
 
+/// واحد پایهٔ مقیاس (شبکهٔ ۴ پیکسلی). همهٔ اندازه‌ها از «ضریب × UNIT» ساخته می‌شوند.
+pub const UNIT: f32 = 4.0;
+
+/// توکن اندازه با ضریب: `sp(3.0)` یعنی ۳ × ۴ = ۱۲ پیکسل.
+pub const fn sp(factor: f32) -> f32 {
+    factor * UNIT
+}
+
 /// گوشه‌های تیز در کل برنامه؛ هیچ شعاع گردی استفاده نمی‌شود.
 pub const R_PILL: f32 = 0.0;
 pub const R_CARD: f32 = 0.0;
 pub const R_INNER: f32 = 0.0;
 
-// توکن‌های چیدمان و فاصله
-pub const SIDEBAR_W: f32 = 228.0;
-pub const TITLEBAR_H: f32 = 38.0;
-pub const TOPBAR_H: f32 = 40.0;
-pub const CONTENT_MAX: f32 = 1240.0;
+// چیدمان اصلی
+pub const SIDEBAR_W: f32 = sp(56.0);
+pub const TITLEBAR_H: f32 = sp(9.5);
+pub const TOPBAR_H: f32 = sp(10.0);
+/// ستون اصلی صفحه حداکثر ۷۶۸ پیکسل؛ در پنجره‌های عریض وسط‌چین می‌شود.
+pub const CONTENT_MAX: f32 = sp(192.0);
+pub const CONTENT_PAD_X: f32 = sp(4.0);
+pub const CONTENT_PAD_Y: f32 = sp(4.0);
+pub const WINDOW_CONTROL_W: f32 = sp(10.5);
+pub const TOAST_H: f32 = sp(8.0);
 
-pub const SPACE_1: f32 = 4.0;
-pub const SPACE_2: f32 = 8.0;
-pub const SPACE_3: f32 = 12.0;
-pub const SPACE_4: f32 = 16.0;
-pub const SPACE_5: f32 = 20.0;
-pub const SPACE_6: f32 = 24.0;
-pub const SPACE_8: f32 = 32.0;
+// فاصله‌ها (مضرب‌های UNIT)
+pub const SPACE_0: f32 = 0.0;
+pub const SPACE_1: f32 = sp(1.0);
+pub const SPACE_2: f32 = sp(2.0);
+pub const SPACE_3: f32 = sp(3.0);
+pub const SPACE_4: f32 = sp(4.0);
+pub const SPACE_5: f32 = sp(5.0);
+pub const SPACE_6: f32 = sp(6.0);
+pub const SPACE_8: f32 = sp(8.0);
+pub const SPACE_10: f32 = sp(10.0);
+pub const SPACE_12: f32 = sp(12.0);
 
-pub const CTRL_SM: f32 = 28.0;
-pub const CTRL_MD: f32 = 32.0;
-pub const CTRL_LG: f32 = 38.0;
+// کنترل‌ها
+pub const CTRL_XS: f32 = sp(6.0);
+pub const CTRL_SM: f32 = sp(7.0);
+pub const CTRL_MD: f32 = sp(8.0);
+pub const CTRL_LG: f32 = sp(9.0);
+pub const CTRL_XL: f32 = sp(10.0);
 
+// آیکون‌ها
+pub const ICON_2XS: f32 = sp(3.0);
+pub const ICON_XS: f32 = sp(3.5);
+pub const ICON_SM: f32 = sp(4.0);
+pub const ICON_MD: f32 = sp(4.5);
+pub const ICON_LG: f32 = sp(5.0);
+pub const ICON_XL: f32 = sp(5.5);
+pub const ICON_2XL: f32 = sp(6.0);
+
+// شبکه و کاشی‌های محتوا
 /// نسبت عرض به ارتفاع جلد کتاب (نزدیک به ۲:۳) تا جلدها بدون برش دیده شوند.
 pub const COVER_ASPECT: f32 = 0.70;
-/// کمینهٔ عرض ستون‌ها در نمای شبکه‌ای؛ با جلدهای عمودی و بزرگ‌تر.
-pub const GRID_MIN: f32 = 186.0;
+/// کمینهٔ عرض ستون‌ها در نمای شبکه‌ای؛ ۱۹۲ = ۴۸ × ۴.
+pub const GRID_MIN: f32 = sp(48.0);
+pub const GRID_GAP: f32 = SPACE_4;
+pub const ROW_COVER_W: f32 = sp(24.0);
+pub const ROW_COVER_H: f32 = sp(34.0);
+pub const DETAIL_COVER_W: f32 = sp(50.0);
+pub const DETAIL_COVER_H: f32 = sp(71.5);
+pub const HINT_W: f32 = sp(30.0);
+pub const BADGE_H: f32 = sp(4.5);
+pub const PROGRESS_H: f32 = sp(1.0);
+pub const TEXTAREA_H: f32 = sp(33.0);
 
 pub fn hexc(value: &str) -> Color {
     rune::hex(value).unwrap_or(Color::WHITE)

@@ -9,8 +9,9 @@ use rune::{Cx, Direction, El, ScrollSpec, Tx, col, el, icon, row, text};
 use crate::app::{Page, State};
 use crate::ui::components::icon_button;
 use crate::ui::theme::{
-    CONTENT_MAX, CTRL_MD, Palette, R_INNER, TITLEBAR_H, TOPBAR_H, body, medium, palette,
-    palette_increased_contrast, palette_system_contrast,
+    CONTENT_MAX, CONTENT_PAD_X, CONTENT_PAD_Y, CTRL_MD, ICON_XS, Palette, R_INNER,
+    TITLEBAR_H, TOAST_H, TOPBAR_H, WINDOW_CONTROL_W, body, medium, palette,
+    palette_increased_contrast, palette_system_contrast, sp,
 };
 
 fn active_palette(s: &State, cx: &Cx<State>) -> Palette {
@@ -52,14 +53,14 @@ fn window_control(
         .role("button")
         .label(label)
         .focusable(true)
-        .w(42.0)
+        .w(WINDOW_CONTROL_W)
         .h(TITLEBAR_H)
         .center()
         .fill(rune::Color::TRANSPARENT)
         .hover_fill(hover)
         .focus_ring(2.0, -2.0, ring)
         .on_press(move |_s: &mut State, tx: &mut Tx| action(tx))
-        .child(icon(glyph, 14.0).color(fg))
+        .child(icon(glyph, ICON_XS).color(fg))
 }
 
 fn titlebar(pal: &Palette) -> El {
@@ -70,7 +71,7 @@ fn titlebar(pal: &Palette) -> El {
         .role("button")
         .label("رفتن به خانه")
         .focusable(true)
-        .px(12.0)
+        .px(sp(3.0))
         .h(TITLEBAR_H)
         .center_y()
         .hover_fill(pal.surface2.mix(pal.bg, 0.4))
@@ -147,9 +148,9 @@ fn download_indicator(s: &State, pal: &Palette) -> El {
         .label("نمایش دانلودهای در حال انجام")
         .focusable(true)
         .h(CTRL_MD)
-        .px(10.0)
+        .px(sp(2.5))
         .center()
-        .gap(6.0)
+        .gap(sp(1.5))
         .radius(R_INNER)
         .fill(pal.brand_soft)
         .border(1.0, pal.brand.alpha(0.55))
@@ -157,7 +158,7 @@ fn download_indicator(s: &State, pal: &Palette) -> El {
         .press_scale(0.97)
         .focus_ring(2.0, 2.0, pal.brand)
         .on_press(|st: &mut State| st.navigate(Page::Settings))
-        .child(icon(&icons::DOWNLOAD, 14.0).color(pal.brand))
+        .child(icon(&icons::DOWNLOAD, ICON_XS).color(pal.brand))
         .child(
             text(label)
                 .font(medium(10.5))
@@ -169,7 +170,7 @@ fn topbar(s: &State, pal: &Palette) -> El {
     let theme_icon = if s.dark { &icons::SUN } else { &icons::MOON };
     let mut actions = row()
         .key("topbar-actions")
-        .gap(4.0)
+        .gap(sp(1.0))
         .center_y()
         .child(icon_button(
             "topbar-theme",
@@ -187,37 +188,23 @@ fn topbar(s: &State, pal: &Palette) -> El {
     // نه کنار عنوان صفحه؛ بنابراین شبیه دکمهٔ بازگشت دیده نمی‌شود.
     if !s.sidebar_open {
         actions = actions.child(
-            el()
-                .key("sidebar-open")
-                .role("button")
-                .label("بازکردن نوار کناری")
-                .help("بازکردن نوار کناری")
-                .focusable(true)
-                .h(CTRL_MD)
-                .px(8.0)
-                .center()
-                .gap(5.0)
-                .radius(R_INNER)
-                .fill(pal.surface2)
-                .border(1.0, pal.control)
-                .hover_fill(pal.surface2.mix(pal.brand, 0.08))
-                .press_scale(0.97)
-                .focus_ring(2.0, 2.0, pal.brand)
-                .on_press(|st: &mut State| st.toggle_sidebar())
-                .child(icon(&icons::SIDEBAR_PANEL, 15.0).color(pal.text))
-                .child(
-                    text("نوار کناری")
-                        .font(medium(10.5))
-                        .color(pal.text),
-                ),
+            icon_button(
+                "sidebar-open",
+                "بازکردن نوار کناری",
+                &icons::SIDEBAR_PANEL,
+                pal,
+                false,
+                |st: &mut State| st.toggle_sidebar(),
+            )
+            .help("بازکردن نوار کناری"),
         );
     }
     row()
         .key("topbar")
         .w_full()
         .h(TOPBAR_H)
-        .px(12.0)
-        .gap(6.0)
+        .px(sp(3.0))
+        .gap(sp(1.5))
         .center_y()
         .fill(pal.bg)
         .border_sides([0.0, 0.0, 1.0, 0.0], pal.border)
@@ -244,13 +231,13 @@ fn toast_banner(s: &State, pal: &Palette) -> El {
     row()
         .key("toast-banner")
         .w_full()
-        .h(30.0)
-        .px(12.0)
-        .gap(6.0)
+        .h(TOAST_H)
+        .px(sp(3.0))
+        .gap(sp(1.5))
         .center_y()
         .fill(pal.surface2)
         .border_sides([0.0, 0.0, 1.0, 0.0], pal.border)
-        .child(icon(&icons::INFO, 13.0).color(pal.brand))
+        .child(icon(&icons::INFO, ICON_XS).color(pal.brand))
         .child(
             text(message.clone())
                 .font(body(11.0))
@@ -297,8 +284,8 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
                             col()
                                 .w_full()
                                 .max_w(CONTENT_MAX)
-                                .px(16.0)
-                                .py(14.0)
+                                .px(CONTENT_PAD_X)
+                                .py(CONTENT_PAD_Y)
                                 .gap(0.0)
                                 .child(page),
                         ),

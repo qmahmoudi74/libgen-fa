@@ -8,8 +8,9 @@ use crate::core::format::{display_size, format_number};
 use crate::core::types::Book;
 use crate::ui::icons;
 use crate::ui::theme::{
-    COVER_ASPECT, CTRL_MD, CTRL_SM, GRID_MIN, Palette, R_CARD, R_INNER, R_PILL, SPACE_1, SPACE_2,
-    body, bold, display, medium, mono,
+    BADGE_H, COVER_ASPECT, CTRL_LG, CTRL_MD, CTRL_SM, GRID_GAP, GRID_MIN, HINT_W, ICON_2XS, ICON_LG,
+    ICON_MD, ICON_SM, ICON_XS, Palette, ROW_COVER_H, ROW_COVER_W, R_CARD, R_INNER, R_PILL, SPACE_1,
+    SPACE_2, body, bold, display, medium, mono, sp,
 };
 
 pub fn card(pal: &Palette) -> El {
@@ -35,7 +36,7 @@ pub fn sheet(pal: &Palette) -> El {
 }
 
 pub fn section_title(title: &str, subtitle: Option<&str>, pal: &Palette) -> El {
-    let mut column = col().gap(2.0).w_full();
+    let mut column = col().gap(sp(0.5)).w_full();
     column = column.child(
         text(title.to_string())
             .font(bold(14.0))
@@ -111,9 +112,9 @@ fn button_inner(
         .label(label)
         .focusable(true)
         .h(CTRL_MD)
-        .px(11.0)
+        .px(sp(2.75))
         .center()
-        .gap(6.0)
+        .gap(sp(1.5))
         .radius(R_PILL)
         .fill(fill)
         .border(1.0, border)
@@ -123,7 +124,7 @@ fn button_inner(
         .focus_ring(2.0, 2.0, pal.brand)
         .on_press(on_press);
     if let Some(glyph) = glyph {
-        element = element.child(icon(glyph, 14.0).color(color));
+        element = element.child(icon(glyph, ICON_XS).color(color));
     }
     element.child(text(label.to_string()).font(medium(11.5)).color(color))
 }
@@ -140,7 +141,7 @@ pub fn small_button(
         .label(label)
         .focusable(true)
         .h(CTRL_SM)
-        .px(9.0)
+        .px(sp(2.25))
         .center()
         .radius(R_PILL)
         .fill(pal.surface2)
@@ -166,16 +167,16 @@ pub fn ghost_button(
         .label(label)
         .focusable(true)
         .h(CTRL_SM)
-        .px(6.0)
+        .px(sp(1.5))
         .center()
-        .gap(4.0)
+        .gap(sp(1.0))
         .radius(R_INNER)
         .fill(Color::TRANSPARENT)
         .hover_fill(pal.surface2.mix(pal.surface, 0.25))
         .press_scale(0.97)
         .focus_ring(2.0, 2.0, pal.brand)
         .on_press(on_press)
-        .child(icon(glyph, 14.0).color(pal.muted))
+        .child(icon(glyph, ICON_XS).color(pal.muted))
         .child(
             text(label.to_string())
                 .font(medium(11.0))
@@ -197,9 +198,9 @@ pub fn link_button(
         .label(label)
         .focusable(true)
         .h(CTRL_SM)
-        .px(6.0)
+        .px(sp(1.5))
         .center()
-        .gap(4.0)
+        .gap(sp(1.0))
         .radius(R_INNER)
         .fill(Color::TRANSPARENT)
         .hover_fill(pal.surface2.mix(pal.surface, 0.25))
@@ -207,7 +208,7 @@ pub fn link_button(
         .focus_ring(2.0, 2.0, pal.brand)
         .on_press(on_press)
         .child(text(label.to_string()).font(medium(11.0)).color(pal.brand))
-        .child(icon(glyph, 14.0).color(pal.brand))
+        .child(icon(glyph, ICON_XS).color(pal.brand))
 }
 
 /// دکمهٔ مربعی آیکونی؛ برای اکشن‌های فشرده در نوار ابزار و هدر.
@@ -237,7 +238,7 @@ pub fn icon_button(
         .press_scale(0.96)
         .focus_ring(2.0, 2.0, pal.brand)
         .on_press(on_press)
-        .child(icon(glyph, 15.0).color(if active { pal.brand } else { pal.text }))
+        .child(icon(glyph, ICON_SM).color(if active { pal.brand } else { pal.text }))
 }
 
 pub fn chip(
@@ -252,8 +253,8 @@ pub fn chip(
         .role("button")
         .label(label)
         .focusable(true)
-        .h(28.0)
-        .px(9.0)
+        .h(CTRL_SM)
+        .px(sp(2.25))
         .center()
         .radius(R_PILL)
         .fill(if active { pal.brand_soft } else { Color::TRANSPARENT })
@@ -275,8 +276,8 @@ pub fn chip(
 
 pub fn badge(label: &str, color: Color, pal: &Palette) -> El {
     el()
-        .h(19.0)
-        .px(6.0)
+        .h(BADGE_H)
+        .px(sp(1.5))
         .center()
         .radius(R_PILL)
         .fill(color.mix(pal.surface, 0.88))
@@ -297,8 +298,8 @@ pub fn badge(label: &str, color: Color, pal: &Palette) -> El {
 /// رنگ فقط برای وضعیت‌ها و اکشن‌ها نگه داشته می‌شود تا جلدها و دکمهٔ اصلی برجسته بمانند.
 pub fn meta_tag(label: &str, pal: &Palette) -> El {
     el()
-        .h(18.0)
-        .px(5.0)
+        .h(BADGE_H)
+        .px(sp(1.25))
         .center()
         .radius(R_PILL)
         .fill(pal.surface2.mix(pal.surface, 0.55))
@@ -320,8 +321,8 @@ pub fn field(edit: &TextEdit, pal: &Palette) -> El {
         .placeholder_font(body(11.5))
         .single_line()
         .align_y(Align::Center)
-        .h(34.0)
-        .px(10.0)
+        .h(CTRL_LG)
+        .px(sp(2.5))
         .radius(R_PILL)
         .fill(pal.surface)
         .border(1.0, pal.control)
@@ -353,7 +354,7 @@ pub fn progress_bar(fraction: f32, color: Color, pal: &Palette, height: f32) -> 
 }
 
 pub fn page_title(title: &str, subtitle: Option<&str>, pal: &Palette) -> El {
-    let mut col = col().gap(2.0).w_full();
+    let mut col = col().gap(sp(0.5)).w_full();
     col = col.child(
         text(title.to_string())
             .font(display(23.0))
@@ -367,7 +368,7 @@ pub fn page_title(title: &str, subtitle: Option<&str>, pal: &Palette) -> El {
                 .color(pal.muted)
                 .wrap()
                 .align(Align::Start)
-                .max_w(760.0),
+                .max_w(sp(190.0)),
         );
     }
     col
@@ -448,20 +449,20 @@ pub fn cover_art(key: &str, seed: &str, pal: &Palette, title: &str, loading: boo
             .w_full()
             .h_full()
             .justify_between()
-            .padding(12.0)
+            .padding(sp(3.0))
             .child(
                 el()
                     .self_start()
-                    .size(24.0, 24.0)
+                    .size(sp(6.0), sp(6.0))
                     .center()
-                    .child(icon(&icons::BOOK_OPEN, 20.0).color(ink.alpha(0.26))),
+                    .child(icon(&icons::BOOK_OPEN, ICON_LG).color(ink.alpha(0.26))),
             )
             .child(
                 col()
                     .w_full()
-                    .gap(5.0)
-                    .child(el().w_frac(0.78).h(6.0).fill(ink.alpha(0.16)))
-                    .child(el().w_frac(0.52).h(6.0).fill(ink.alpha(0.10))),
+                    .gap(sp(1.25))
+                    .child(el().w_frac(0.78).h(sp(1.5)).fill(ink.alpha(0.16)))
+                    .child(el().w_frac(0.52).h(sp(1.5)).fill(ink.alpha(0.10))),
             );
         base = base.child(art);
         // نوار درخشان متحرک؛ فقط تا زمان آماده‌شدن یا خطای جلد اجرا می‌شود.
@@ -470,7 +471,7 @@ pub fn cover_art(key: &str, seed: &str, pal: &Palette, title: &str, loading: boo
             el()
                 .key(format!("{key}-shine"))
                 .absolute(0.0, 0.0)
-                .w(58.0)
+                .w(sp(14.5))
                 .h_full()
                 .fill(Color::WHITE.alpha(shine_alpha))
                 .looping(LoopSpec::slide(1.2, [-1.2, 0.0], [5.4, 0.0]).easing(Easing::LINEAR)),
@@ -485,19 +486,19 @@ pub fn cover_art(key: &str, seed: &str, pal: &Palette, title: &str, loading: boo
                 .h_full()
                 .justify_between()
                 .items_center()
-                .padding(14.0)
+                .padding(sp(3.5))
                 .child(
                     el()
-                        .size(34.0, 34.0)
+                        .size(sp(8.5), sp(8.5))
                         .border(1.0, Color::WHITE.alpha(0.26))
                         .center()
-                        .child(icon(&icons::BOOK_OPEN, 17.0).color(Color::WHITE.alpha(0.92))),
+                        .child(icon(&icons::BOOK_OPEN, ICON_MD).color(Color::WHITE.alpha(0.92))),
                 )
                 .child(
                     col()
                         .w_full()
                         .items_center()
-                        .gap(4.0)
+                        .gap(sp(1.0))
                         .child(
                             text(title.to_string())
                                 .font(medium(11.0))
@@ -575,11 +576,11 @@ pub fn cover_el(
 }
 
 pub fn rating_dot(color: Color, pal: &Palette) -> El {
-    el().size(7.0, 7.0).radius(R_PILL).fill(color).border(1.0, pal.surface)
+    el().size(sp(1.75), sp(1.75)).radius(R_PILL).fill(color).border(1.0, pal.surface)
 }
 
 pub fn meta_badges(book: &Book, pal: &Palette) -> El {
-    let mut meta_row = row().flex_wrap().gap(3.0).w_full();
+    let mut meta_row = row().flex_wrap().gap(sp(0.75)).w_full();
     if !book.extension.is_empty() {
         meta_row = meta_row.child(meta_tag(&book.extension.to_uppercase(), pal));
     }
@@ -609,7 +610,7 @@ pub fn book_card(state: &State, book: &Book, pal: &Palette) -> El {
         0.0,
         pal,
     );
-    let mut info = col().w_full().min_w(0.0).gap(4.0).pt(8.0).pb(4.0).px(1.0);
+    let mut info = col().w_full().min_w(0.0).gap(sp(1.0)).pt(sp(2.0)).pb(sp(1.0)).px(sp(0.25));
     info = info
         .child(
             text(book.title.clone())
@@ -617,7 +618,7 @@ pub fn book_card(state: &State, book: &Book, pal: &Palette) -> El {
                 .color(pal.text)
                 .wrap()
                 .max_lines(2)
-                .min_h(34.0)
+                .min_h(sp(8.5))
                 .align(Align::Start)
                 .w_full(),
         )
@@ -683,11 +684,11 @@ pub fn book_row(state: &State, book: &Book, pal: &Palette, divider: bool) -> El 
         book.cover_bucket,
         &book.title,
         &book.isbn,
-        96.0,
-        136.0,
+        ROW_COVER_W,
+        ROW_COVER_H,
         pal,
     );
-    let mut info = col().grow(1.0).min_w(0.0).gap(5.0);
+    let mut info = col().grow(1.0).min_w(0.0).gap(sp(1.25));
     info = info
         .child(
             text(book.title.clone())
@@ -720,13 +721,13 @@ pub fn book_row(state: &State, book: &Book, pal: &Palette, divider: bool) -> El 
         );
     }
     let hint = el()
-        .w(118.0)
-        .h(136.0)
+        .w(HINT_W)
+        .h(ROW_COVER_H)
         .shrink()
         .center()
-        .gap(6.0)
+        .gap(sp(1.5))
         .fill(pal.surface2.mix(pal.surface, 0.55))
-        .child(icon(&icons::BOOK_OPEN, 18.0).color(pal.brand))
+        .child(icon(&icons::BOOK_OPEN, ICON_MD).color(pal.brand))
         .child(
             text("مشاهدهٔ جزئیات")
                 .font(medium(10.0))
@@ -734,17 +735,17 @@ pub fn book_row(state: &State, book: &Book, pal: &Palette, divider: bool) -> El 
         )
         .child(
             row()
-                .gap(3.0)
+                .gap(sp(0.75))
                 .center_y()
                 .child(text("بازکردن").font(body(9.5)).color(pal.muted))
-                .child(icon(&icons::FORWARD, 12.0).color(pal.muted)),
+                .child(icon(&icons::FORWARD, ICON_2XS).color(pal.muted)),
         );
     let mut body = row()
         .key(format!("book-row-body-{id}-{}", book.md5))
         .w_full()
         .grow(1.0)
-        .h(136.0)
-        .gap(12.0)
+        .h(ROW_COVER_H)
+        .gap(sp(3.0))
         .center_y()
         .child(info)
         .child(hint);
@@ -755,9 +756,9 @@ pub fn book_row(state: &State, book: &Book, pal: &Palette, divider: bool) -> El 
         .key(format!("book-row-{id}-{}", book.md5))
         .w_full()
         .min_w(0.0)
-        .gap(12.0)
-        .px(10.0)
-        .pt(10.0)
+        .gap(sp(3.0))
+        .px(sp(2.5))
+        .pt(sp(2.5))
         .pb(if divider { 0.0 } else { 10.0 })
         .fill(pal.surface)
         .hover_fill(pal.surface2.mix(pal.surface, 0.60))
@@ -790,20 +791,20 @@ fn skeleton_card(pal: &Palette, index: usize) -> El {
     let info = col()
         .w_full()
         .min_w(0.0)
-        .gap(6.0)
-        .pt(8.0)
-        .pb(4.0)
-        .px(1.0)
-        .child(el().w_frac(0.92).h(10.0).fill(bar))
-        .child(el().w_frac(0.64).h(10.0).fill(bar))
+        .gap(sp(1.5))
+        .pt(sp(2.0))
+        .pb(sp(1.0))
+        .px(sp(0.25))
+        .child(el().w_frac(0.92).h(sp(2.5)).fill(bar))
+        .child(el().w_frac(0.64).h(sp(2.5)).fill(bar))
         .child(
             row()
-                .gap(5.0)
-                .child(el().w(42.0).h(17.0).fill(bar))
-                .child(el().w(50.0).h(17.0).fill(bar))
-                .child(el().w(34.0).h(17.0).fill(bar)),
+                .gap(sp(1.25))
+                .child(el().w(sp(10.5)).h(sp(4.25)).fill(bar))
+                .child(el().w(sp(12.5)).h(sp(4.25)).fill(bar))
+                .child(el().w(sp(8.5)).h(sp(4.25)).fill(bar)),
         )
-        .child(el().w_frac(0.46).h(8.0).fill(bar));
+        .child(el().w_frac(0.46).h(sp(2.0)).fill(bar));
     col()
         .key(format!("skeleton-card-{index}"))
         .w_full()
@@ -816,7 +817,7 @@ fn skeleton_card(pal: &Palette, index: usize) -> El {
 
 /// شبکه‌ای از کارت‌های اسکلت هم‌اندازهٔ نتایج واقعی؛ با همان فاصلهٔ شبکهٔ تصویرمحور.
 pub fn skeleton_grid(pal: &Palette, count: usize) -> El {
-    let mut grid = el().w_full().auto_fill_columns(GRID_MIN).gap(16.0);
+    let mut grid = el().w_full().auto_fill_columns(GRID_MIN).gap(GRID_GAP);
     for index in 0..count {
         grid = grid.child(skeleton_card(pal, index));
     }
@@ -830,21 +831,21 @@ const PULSE: &[Beat] = &[
 ];
 
 pub fn loading_box(label: &str, pal: &Palette) -> El {
-    let mut dots = row().gap(5.0).center_y();
+    let mut dots = row().gap(sp(1.25)).center_y();
     for index in 0..3 {
         dots = dots.child(
             el()
                 .key(format!("load-dot-{index}"))
-                .size(6.0, 6.0)
+                .size(sp(1.5), sp(1.5))
                 .fill(pal.brand)
                 .sequence(Sequence::new(PULSE).delay(f64::from(index) * 0.14).repeating()),
         );
     }
     col()
         .w_full()
-        .padding(10.0)
+        .padding(sp(2.5))
         .center_y()
-        .gap(8.0)
+        .gap(sp(2.0))
         .child(dots)
         .child(text(label.to_string()).font(body(11.5)).color(pal.muted))
 }
@@ -852,15 +853,15 @@ pub fn loading_box(label: &str, pal: &Palette) -> El {
 pub fn error_box(message: &str, pal: &Palette) -> El {
     col()
         .w_full()
-        .padding(12.0)
-        .gap(4.0)
+        .padding(sp(3.0))
+        .gap(sp(1.0))
         .fill(pal.rose.mix(pal.surface, 0.94))
         .border(1.0, pal.rose.alpha(0.45))
         .child(
             row()
-                .gap(6.0)
+                .gap(sp(1.5))
                 .center_y()
-                .child(icon(&icons::ALERT, 14.0).color(pal.rose))
+                .child(icon(&icons::ALERT, ICON_XS).color(pal.rose))
                 .child(text("مشکلی پیش آمد").font(bold(12.0)).color(pal.rose)),
         )
         .child(
@@ -876,15 +877,15 @@ pub fn error_box(message: &str, pal: &Palette) -> El {
 pub fn empty_box(title: &str, message: &str, pal: &Palette) -> El {
     col()
         .w_full()
-        .padding(24.0)
+        .padding(sp(6.0))
         .center()
-        .gap(5.0)
+        .gap(sp(1.25))
         .child(
             el()
-                .size(34.0, 34.0)
+                .size(sp(8.5), sp(8.5))
                 .fill(pal.surface2)
                 .center()
-                .child(icon(&icons::LIBRARY, 16.0).color(pal.muted)),
+                .child(icon(&icons::LIBRARY, ICON_SM).color(pal.muted)),
         )
         .child(text(title.to_string()).font(medium(12.5)).color(pal.text))
         .child(
@@ -893,7 +894,7 @@ pub fn empty_box(title: &str, message: &str, pal: &Palette) -> El {
                 .color(pal.muted)
                 .wrap()
                 .align(Align::Center)
-                .max_w(460.0),
+                .max_w(sp(115.0)),
         )
 }
 
@@ -903,20 +904,20 @@ pub fn kv_row(label: &str, value: &str, ltr: bool, pal: &Palette, divider: bool)
     let mut inner = row()
         .key("kv-inner")
         .w_full()
-        .gap(10.0)
-        .py(7.0)
+        .gap(sp(2.5))
+        .py(sp(1.75))
         .child(
             text(label.to_string())
                 .font(body(10.5))
                 .color(pal.muted)
-                .w(96.0),
+                .w(sp(24.0)),
         )
         .child(val.grow(1.0).shrink().min_w(0.0));
     if divider {
         // خط از لبهٔ متن (۱۲ پیکسل داخل‌تر) شروع می‌شود و تا انتهای متن ادامه دارد.
         inner = inner.border_sides([0.0, 0.0, 1.0, 0.0], pal.border);
     }
-    row().w_full().px(12.0).child(inner)
+    row().w_full().px(sp(3.0)).child(inner)
 }
 
 pub fn number_label(value: u64) -> String {
@@ -924,7 +925,7 @@ pub fn number_label(value: u64) -> String {
 }
 
 pub fn divider(pal: &Palette) -> El {
-    el().w_full().h(1.0).fill(pal.border)
+    el().w_full().h(sp(0.25)).fill(pal.border)
 }
 
 pub fn spacer() -> El {
@@ -936,7 +937,7 @@ pub fn vspace(height: f32) -> El {
 }
 
 pub fn hspace(width: f32) -> El {
-    el().w(width).h(1.0)
+    el().w(width).h(sp(0.25))
 }
 
 pub fn row_gap() -> f32 {
