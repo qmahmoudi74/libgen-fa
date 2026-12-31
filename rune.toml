@@ -1,0 +1,11 @@
+[dev]
+patch = ["src/app.rs", "src/ui/**/*.rs"]
+features = []
+bin = "libgen-fa"
+
+[bundle]
+name = "کتابخانهٔ فارسی"
+id = "com.qmahmoudi.libgenfa"
+copyright = "qmahmoudi74"
+category = "public.app-category.reference"
+shortcut_basename = "کتابخانهٔ فارسی"

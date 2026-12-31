@@ -1,0 +1,43 @@
+[package]
+name = "libgen-fa"
+version = "1.0.0"
+edition = "2024"
+description = "کتابخانهٔ فارسی — کلاینت بومی Library Genesis با Rune"
+license = "MIT"
+repository = "https://github.com/qmahmoudi74/libgen-fa"
+
+[lib]
+name = "libgen_fa"
+path = "src/lib.rs"
+
+[[bin]]
+name = "libgen-fa"
+path = "src/main.rs"
+
+[features]
+hot = ["rune/hot"]
+
+[dependencies]
+rune = { git = "https://github.com/anomalyco/rune", rev = "8bbc8790357c542f8281bc91a1e411b0f4bb4432", features = ["woff2"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+scraper = "0.29"
+regex = "1"
+url = "2"
+[target.'cfg(not(all(target_os = "macos", target_arch = "x86_64")))'.dependencies]
+ort = "2.0.0-rc.15"
+tokenizers = { version = "1.0.1", default-features = false, features = ["unigram", "bpe", "normalizers", "convert", "unicode-scripts", "regex"] }
+
+[target.'cfg(windows)'.dependencies]
+rune-update = { git = "https://github.com/anomalyco/rune", rev = "8bbc8790357c542f8281bc91a1e411b0f4bb4432", default-features = false, features = ["win-install"] }
+
+[profile.rune-hot]
+inherits = "dev"
+debug = 0
+incremental = true
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true

@@ -10,14 +10,10 @@ permissions:
   contents: write
 
 env:
-  # linuxdeploy AppImage را بدون نیاز به FUSE اجرا می‌کند (مورد نیاز در runnerهای CI)
-  APPIMAGE_EXTRACT_AND_RUN: "1"
-  NO_STRIP: "true"
-  # فقط ONNX Runtime CPU نصب شود؛ کتابخانه‌های CUDA/TensorRT حجم اضافه و وابستگی GPU می‌آورند
-  ONNXRUNTIME_NODE_INSTALL: "skip"
+  RUNE_REV: 8bbc8790357c542f8281bc91a1e411b0f4bb4432
 
 concurrency:
-  group: desktop-release
+  group: rune-release
   cancel-in-progress: false
 
 jobs:
@@ -31,30 +27,28 @@ jobs:
         include:
           - name: windows-x64
             platform: windows-latest
-            args: --bundles nsis
+            icon: assets/icon.ico
+            formats: win-setup,win-zip
           - name: linux-x64
             platform: ubuntu-22.04
-            args: --bundles appimage,deb
+            icon: assets/icon.png
+            formats: deb,appimage
           - name: macos-arm64
             platform: macos-15
-            args: --bundles app,dmg
+            icon: assets/icon.icns
+            formats: app-zip,dmg
+          - name: macos-x64
+            platform: macos-15-intel
+            icon: assets/icon.icns
+            formats: app-zip,dmg
 
     runs-on: ${{ matrix.platform }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 24
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-
-      - name: Cache AI models
-        uses: actions/cache@v4
-        with:
-          path: .cache/huggingface
-          key: hf-models-v1-nllb-q8-minilm
+      - name: Set release version
+        run: python scripts/set-version.py "1.0.${{ github.run_number }}"
 
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
@@ -62,53 +56,91 @@ jobs:
       - name: Cache Rust build
         uses: swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri -> target
+          workspaces: ". -> target"
+          key: ${{ matrix.name }}
 
-      - name: Install Linux dependencies
-        if: matrix.platform == 'ubuntu-22.04'
+      - name: Cache Rune CLI
+        id: rune-cli-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/rune
+          key: rune-cli-${{ runner.os }}-${{ env.RUNE_REV }}
+
+      - name: Install Rune CLI
+        if: steps.rune-cli-cache.outputs.cache-hit != 'true'
+        run: cargo install --git https://github.com/anomalyco/rune --rev "$RUNE_REV" rune-cli --locked
+
+      - name: Install Linux runtime libraries and packaging tools
+        if: matrix.name == 'linux-x64'
+        shell: bash
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            libgtk-3-dev \
-            libssl-dev \
-            libfuse2 \
-            patchelf \
-            xdg-utils
+          sudo apt-get install -y libxkbcommon0 libwayland-client0 libxkbcommon-x11-0 mesa-vulkan-drivers libgtk-3-0 fuse libfuse2
+          curl -L --retry 3 -o "$RUNNER_TEMP/appimagetool.AppImage" \
+            https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x "$RUNNER_TEMP/appimagetool.AppImage"
+          echo "APPIMAGETOOL=$RUNNER_TEMP/appimagetool.AppImage" >> "$GITHUB_ENV"
+          echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
 
-      - name: Install npm dependencies
-        run: npm ci
+      - name: Build and bundle
+        shell: bash
+        run: |
+          VERSION="1.0.${{ github.run_number }}"
+          rune bundle \
+            --version "$VERSION" \
+            --icon "${{ matrix.icon }}" \
+            --format "${{ matrix.formats }}" \
+            --out-dir target/bundle
 
-      - name: Set release version
-        env:
-          APP_VERSION: "1.0.${{ github.run_number }}"
-        run: node scripts/set-app-version.mjs
-
-      - name: Warm AI models
-        run: npm run ai:warm
-
-      - name: Prepare Tauri resources
-        run: npm run prepare:tauri
-
-      - name: Build and publish release
-        uses: tauri-apps/tauri-action@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      - name: Upload bundle
+        uses: actions/upload-artifact@v4
         with:
-          tagName: app-v__VERSION__
-          releaseName: "کتابخانهٔ فارسی v__VERSION__"
-          releaseBody: |
-            نسخهٔ دسکتاپ کتابخانهٔ فارسی (Library Genesis) همراه با مدل‌های هوش مصنوعی.
+          name: bundle-${{ matrix.name }}
+          path: target/bundle
+          if-no-files-found: error
 
-            - نسخه‌های ویندوز (NSIS)، لینوکس (AppImage و deb) و مک Apple Silicon (arm64)
-            - آپدیت خودکار: نسخه‌های نصب‌شده هنگام اجرا آخرین ریلیز را بررسی و نصب می‌کنند.
-            - مدل‌های ترجمه و embedding داخل بسته هستند؛ برای جست‌وجو به اینترنت نیاز است.
-          releaseDraft: false
-          prerelease: false
-          updaterJsonPreferNsis: true
-          uploadUpdaterJson: true
-          retryAttempts: 2
-          args: ${{ matrix.args }}
+  publish:
+    name: Publish release
+    needs: build
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download bundles
+        uses: actions/download-artifact@v4
+        with:
+          pattern: bundle-*
+          path: dist
+          merge-multiple: true
+
+      - name: Generate latest.json
+        run: |
+          VERSION="1.0.${{ github.run_number }}"
+          python scripts/make-latest-json.py "$VERSION" dist dist/latest.json
+          cat dist/latest.json
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          VERSION="1.0.${{ github.run_number }}"
+          TAG="app-v$VERSION"
+          cat > release-notes.md <<EOF
+          نسخهٔ دسکتاپ کتابخانهٔ فارسی (Library Genesis) با Rune و Rust.
+
+          - ویندوز x64 (نصب‌کنندهٔ setup و بستهٔ zip)
+          - لینوکس x64 (AppImage و DEB)
+          - مک Apple Silicon و Intel (DMG و بستهٔ app-zip) — هوش مصنوعی محلی روی مک Intel غیرفعال است
+          - مدل‌های هوش مصنوعی داخل نصب‌کننده نیستند و پس از اولین اجرا به‌صورت خودکار (حدود ۱GB) دانلود می‌شوند
+          - به‌روزرسانی خودکار: برنامه هنگام اجرا latest.json را بررسی می‌کند
+          EOF
+          gh release create "$TAG" dist/* \
+            --repo qmahmoudi74/libgen-fa \
+            --title "کتابخانهٔ فارسی v$VERSION" \
+            --notes-file release-notes.md \
+            --latest

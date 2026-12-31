@@ -1,0 +1,912 @@
+use std::collections::HashMap;
+use std::sync::mpsc::{Receiver, Sender, TryRecvError};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use rune::{AppSpec, Image, ImageCache, Latest, TextEdit, Tx, Waker};
+
+use crate::core::ai::AiStatus;
+use crate::core::http::ProbeResult;
+use crate::core::storage::{load_preferences, save_preferences, Preferences, SavedBook};
+use crate::core::types::{Book, LatestBook, SearchQuery, SearchResult};
+use crate::core::Core;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Page {
+    Home,
+    Search,
+    Latest,
+    Detail,
+    ForYou,
+    Batch,
+    Bookmarks,
+    Status,
+    About,
+}
+
+#[derive(Clone, Debug, Default)]
+pub enum LoadState<T> {
+    #[default]
+    Idle,
+    Loading,
+    Ready(T),
+    Error(String),
+}
+
+pub type SearchLoad = LoadState<SearchResult>;
+pub type LatestLoad = LoadState<Vec<LatestBook>>;
+pub type DetailLoad = LoadState<Book>;
+
+#[derive(Clone, Debug, Default)]
+pub enum TranslateState {
+    #[default]
+    Idle,
+    Loading {
+        done: usize,
+        total: usize,
+        text: String,
+    },
+    Ready {
+        text: String,
+    },
+    Skipped,
+    Error(String),
+}
+
+pub enum TranslateEvent {
+    Progress {
+        done: usize,
+        total: usize,
+        text: String,
+    },
+    Done(String),
+    Error(String),
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct BatchRow {
+    pub query: String,
+    pub found: bool,
+    pub count: u32,
+    pub error: Option<String>,
+}
+
+pub struct DetailState {
+    pub id: String,
+    pub book: DetailLoad,
+    pub translation: TranslateState,
+    pub mirrors_open: bool,
+    pub translation_started_for: String,
+}
+
+impl Default for DetailState {
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            book: LoadState::Idle,
+            translation: TranslateState::Idle,
+            mirrors_open: false,
+            translation_started_for: String::new(),
+        }
+    }
+}
+
+pub struct StatusState {
+    pub probe: Option<ProbeResult>,
+    pub loading: bool,
+}
+
+pub struct State {
+    pub core: Arc<Core>,
+    pub prefs: Preferences,
+    pub dark: bool,
+    pub page: Page,
+    pub previous_page: Page,
+
+    pub query_input: TextEdit,
+    pub filter_lang: String,
+    pub filter_ext: String,
+    pub filter_fsize: String,
+    pub filter_year: TextEdit,
+    pub filter_author: TextEdit,
+    pub filter_publisher: TextEdit,
+    pub filters_open: bool,
+    pub search_tab: String,
+
+    pub search: SearchLoad,
+    pub search_loaded_query: String,
+    pub latest: LatestLoad,
+    pub latest_page: u32,
+    pub detail: DetailState,
+    pub for_you_input: TextEdit,
+    pub for_you: LoadState<Vec<Book>>,
+    pub for_you_query: String,
+    pub batch_input: TextEdit,
+    pub batch_rows: Vec<BatchRow>,
+    pub batch_running: bool,
+    pub batch_rx: Option<Receiver<Vec<BatchRow>>>,
+    pub status: StatusState,
+
+    pub search_loader: Latest<Result<SearchResult, String>>,
+    pub latest_loader: Latest<Result<Vec<LatestBook>, String>>,
+    pub detail_loader: Latest<Result<Book, String>>,
+    pub for_you_loader: Latest<Result<Vec<Book>, String>>,
+    pub probe_loader: Latest<Result<ProbeResult, String>>,
+
+    pub translate_rx: Option<Receiver<TranslateEvent>>,
+
+    pub image_cache: Option<Arc<ImageCache>>,
+    pub images: HashMap<String, Image>,
+
+    pub pending_open: Option<String>,
+    pub toast: Option<(String, Instant)>,
+
+    pub last_model_state: String,
+    pub last_model_bytes: u64,
+    pub last_model_file: String,
+    pub last_ai_state: String,
+    pub last_ai_error: String,
+    pub ai_started: bool,
+    pub last_update_sig: String,
+}
+
+impl State {
+    pub fn new() -> Self {
+        let core = Core::new();
+        let prefs = load_preferences();
+        let dark = prefs.dark;
+        Self {
+            core,
+            prefs,
+            dark,
+            page: Page::Home,
+            previous_page: Page::Home,
+            query_input: TextEdit::new(""),
+            filter_lang: String::new(),
+            filter_ext: String::new(),
+            filter_fsize: String::new(),
+            filter_year: TextEdit::new(""),
+            filter_author: TextEdit::new(""),
+            filter_publisher: TextEdit::new(""),
+            filters_open: false,
+            search_tab: "f".into(),
+            search: LoadState::Idle,
+            search_loaded_query: String::new(),
+            latest: LoadState::Idle,
+            latest_page: 1,
+            detail: DetailState::default(),
+            for_you_input: TextEdit::new(""),
+            for_you: LoadState::Idle,
+            for_you_query: String::new(),
+            batch_input: TextEdit::new(""),
+            batch_rows: Vec::new(),
+            batch_running: false,
+            batch_rx: None,
+            status: StatusState {
+                probe: None,
+                loading: false,
+            },
+            search_loader: Latest::default(),
+            latest_loader: Latest::default(),
+            detail_loader: Latest::default(),
+            for_you_loader: Latest::default(),
+            probe_loader: Latest::default(),
+            translate_rx: None,
+            image_cache: None,
+            images: HashMap::new(),
+            pending_open: None,
+            toast: None,
+            last_model_state: String::new(),
+            last_model_bytes: u64::MAX,
+            last_model_file: String::new(),
+            last_ai_state: String::new(),
+            last_ai_error: String::new(),
+            ai_started: false,
+            last_update_sig: String::new(),
+        }
+    }
+
+    pub fn notify(&mut self, message: impl Into<String>) {
+        self.toast = Some((message.into(), Instant::now() + Duration::from_secs(4)));
+    }
+
+    pub fn pal(&self) -> crate::ui::theme::Palette {
+        crate::ui::theme::palette(self.dark)
+    }
+
+    pub fn navigate(&mut self, page: Page) {
+        if page != Page::Detail {
+            self.previous_page = self.page;
+        }
+        self.page = page;
+    }
+
+    pub fn toggle_bookmark(&mut self, book: &Book) {
+        let id = book.route_key();
+        if let Some(pos) = self.prefs.bookmarks.iter().position(|b| b.id == id) {
+            self.prefs.bookmarks.remove(pos);
+            self.notify("از نشان‌شده‌ها حذف شد");
+        } else {
+            self.prefs.bookmarks.push(SavedBook::from(book));
+            self.notify("به نشان‌شده‌ها اضافه شد");
+        }
+        save_preferences(&self.prefs);
+    }
+
+    pub fn is_bookmarked(&self, book: &Book) -> bool {
+        let id = book.route_key();
+        self.prefs.bookmarks.iter().any(|b| b.id == id)
+    }
+
+    pub fn load_latest(&mut self, page: u32) {
+        self.latest_page = page.max(1);
+        self.latest = LoadState::Loading;
+        let core = Arc::clone(&self.core);
+        let page = self.latest_page;
+        self.latest_loader.request(page, move |page| {
+            core.latest(page, 24)
+        });
+    }
+
+    pub fn run_search(&mut self, query: Option<SearchQuery>) {
+        let q = match query {
+            Some(q) => {
+                self.query_input.replace_text(q.req.clone());
+                self.filter_lang = q.lang.clone();
+                self.filter_ext = q.ext.clone();
+                self.filter_fsize = q.fsize.clone();
+                self.filter_year.replace_text(q.year.clone());
+                self.filter_author.replace_text(q.author.clone());
+                self.filter_publisher.replace_text(q.publisher.clone());
+                q
+            }
+            None => {
+                let year_text = crate::core::format::to_latin_digits(
+                    self.filter_year.text.trim(),
+                );
+                let author = self.filter_author.text.trim().replace('"', "");
+                let publisher = self.filter_publisher.text.trim().replace('"', "");
+                let year = if year_text.len() == 4
+                    && year_text.parse::<u32>().map(|y| (1950..=2100).contains(&y)).unwrap_or(false)
+                {
+                    year_text
+                } else {
+                    String::new()
+                };
+                SearchQuery {
+                    req: self.query_input.text.trim().to_string(),
+                    curtab: self.search_tab.clone(),
+                    page: 1,
+                    lang: self.filter_lang.clone(),
+                    ext: if self.search_tab == "f" {
+                        self.filter_ext.clone()
+                    } else {
+                        String::new()
+                    },
+                    year,
+                    fsize: if self.search_tab == "f" {
+                        self.filter_fsize.clone()
+                    } else {
+                        String::new()
+                    },
+                    author: if author.chars().count() >= 2 { author } else { String::new() },
+                    publisher: if publisher.chars().count() >= 2 {
+                        publisher
+                    } else {
+                        String::new()
+                    },
+                    gmode: false,
+                    order: String::new(),
+                    ordermode: String::new(),
+                }
+            }
+        };
+        if q.req.trim().is_empty() {
+            self.notify("عبارت جست‌وجو را وارد کن");
+            return;
+        }
+        self.previous_page = self.page;
+        self.page = Page::Search;
+        self.search_loaded_query = q.req.clone();
+        self.search = LoadState::Loading;
+        let core = Arc::clone(&self.core);
+        self.search_loader.request(q, move |query| core.search(query));
+    }
+
+    pub fn change_search_page(&mut self, delta: i32) {
+        let LoadState::Ready(result) = &self.search else {
+            return;
+        };
+        let next = (result.page as i32 + delta).max(1) as u32;
+        if next == result.page || next > result.pages.max(1) {
+            return;
+        }
+        let year = crate::core::format::to_latin_digits(self.filter_year.text.trim());
+        let author = self.filter_author.text.trim().replace('"', "");
+        let publisher = self.filter_publisher.text.trim().replace('"', "");
+        let query = SearchQuery {
+            req: self.search_loaded_query.clone(),
+            curtab: self.search_tab.clone(),
+            page: next,
+            lang: self.filter_lang.clone(),
+            ext: if self.search_tab == "f" { self.filter_ext.clone() } else { String::new() },
+            year,
+            fsize: if self.search_tab == "f" { self.filter_fsize.clone() } else { String::new() },
+            author,
+            publisher,
+            gmode: false,
+            order: String::new(),
+            ordermode: String::new(),
+        };
+        self.search = LoadState::Loading;
+        let core = Arc::clone(&self.core);
+        self.search_loader.request(query, move |query| core.search(query));
+    }
+
+    pub fn open_detail(&mut self, id: String) {
+        if !id.chars().all(|c| c.is_ascii_digit()) || id.is_empty() {
+            self.notify("شناسهٔ کتاب نامعتبر است");
+            return;
+        }
+        if self.page != Page::Detail {
+            self.previous_page = self.page;
+        }
+        self.page = Page::Detail;
+        self.detail = DetailState {
+            id: id.clone(),
+            book: LoadState::Loading,
+            translation: TranslateState::Idle,
+            mirrors_open: false,
+            translation_started_for: String::new(),
+        };
+        let core = Arc::clone(&self.core);
+        self.detail_loader.request(id, move |id| core.detail(&id));
+    }
+
+    pub fn retry_detail(&mut self) {
+        if !self.detail.id.is_empty() {
+            let id = self.detail.id.clone();
+            self.detail.book = LoadState::Loading;
+            self.detail.translation = TranslateState::Idle;
+            self.detail.translation_started_for.clear();
+            let core = Arc::clone(&self.core);
+            self.detail_loader.request(id, move |id| core.detail(&id));
+        }
+    }
+
+    pub fn start_translation(&mut self) {
+        let LoadState::Ready(book) = &self.detail.book else {
+            return;
+        };
+        if self.detail.translation_started_for == book.id {
+            return;
+        }
+        let description = book.description.trim().to_string();
+        if description.is_empty() {
+            self.detail.translation = TranslateState::Skipped;
+            return;
+        }
+        if looks_persian(&description) {
+            self.detail.translation = TranslateState::Skipped;
+            return;
+        }
+        self.detail.translation_started_for = book.id.clone();
+        self.detail.translation = TranslateState::Loading {
+            done: 0,
+            total: 0,
+            text: String::new(),
+        };
+        let ai = Arc::clone(&self.core.ai);
+        let (tx, rx): (Sender<TranslateEvent>, Receiver<TranslateEvent>) =
+            std::sync::mpsc::channel();
+        self.translate_rx = Some(rx);
+        std::thread::Builder::new()
+            .name("translate-book".into())
+            .spawn(move || {
+                let progress_tx = tx.clone();
+                let result = ai.translate(&description, move |done, total, text| {
+                    let _ = progress_tx.send(TranslateEvent::Progress { done, total, text });
+                });
+                match result {
+                    Ok(text) => {
+                        let _ = tx.send(TranslateEvent::Done(text));
+                    }
+                    Err(error) => {
+                        let _ = tx.send(TranslateEvent::Error(error));
+                    }
+                }
+            })
+            .ok();
+    }
+
+    pub fn start_for_you(&mut self) {
+        let seed = self.for_you_input.text.trim().to_string();
+        if seed.is_empty() {
+            self.notify("یک موضوع یا توضیح کوتاه وارد کن");
+            return;
+        }
+        self.for_you_query = seed.clone();
+        self.for_you = LoadState::Loading;
+        let core = Arc::clone(&self.core);
+        self.for_you_loader.request(seed.clone(), move |seed| {
+            recommend(&core, &seed)
+        });
+    }
+
+    pub fn start_batch(&mut self) {
+        let lines: Vec<String> = self
+            .batch_input
+            .text
+            .lines()
+            .map(|l| l.trim().to_string())
+            .filter(|l| !l.is_empty())
+            .take(20)
+            .collect();
+        if lines.is_empty() {
+            self.notify("هر خط یک عبارت جست‌وجو بنویس");
+            return;
+        }
+        self.batch_running = true;
+        self.batch_rows.clear();
+        let core = Arc::clone(&self.core);
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.batch_rx = Some(rx);
+        std::thread::Builder::new()
+            .name("batch-search".into())
+            .spawn(move || {
+                let mut rows = Vec::new();
+                for line in lines {
+                    let query = SearchQuery::with_req(&line);
+                    match core.search(query) {
+                        Ok(result) => rows.push(BatchRow {
+                            query: line,
+                            found: !result.items.is_empty(),
+                            count: result.total,
+                            error: None,
+                        }),
+                        Err(error) => rows.push(BatchRow {
+                            query: line,
+                            found: false,
+                            count: 0,
+                            error: Some(error),
+                        }),
+                    }
+                    let _ = tx.send(rows.clone());
+                }
+            })
+            .ok();
+    }
+
+    pub fn refresh_probe(&mut self) {
+        if self.status.loading {
+            return;
+        }
+        self.status.loading = true;
+        let http = Arc::clone(&self.core.http);
+        self.probe_loader.request(true, move |refresh| {
+            Ok(http.probe(refresh))
+        });
+    }
+
+    pub fn model_status(&self) -> crate::core::types::ModelProgress {
+        self.core.model_status()
+    }
+
+    pub fn ai_status(&self) -> AiStatus {
+        self.core.ai_status()
+    }
+}
+
+fn looks_persian(text: &str) -> bool {
+    let chars: Vec<char> = text.chars().filter(|c| c.is_alphabetic()).take(200).collect();
+    if chars.is_empty() {
+        return false;
+    }
+    let persian = chars
+        .iter()
+        .filter(|c| {
+            let ch = **c;
+            ('\u{0600}'..='\u{06FF}').contains(&ch) || ch == '\u{200c}'
+        })
+        .count();
+    let persian_specific = text
+        .chars()
+        .filter(|c| matches!(c, 'پ' | 'چ' | 'ژ' | 'گ' | 'ک' | 'ی' | 'ة' | 'ۀ' | 'ؤ' | 'إ' | 'أ'))
+        .count();
+    persian * 2 > chars.len() && persian_specific > 0
+}
+
+fn recommend(core: &Arc<Core>, seed: &str) -> Result<Vec<Book>, String> {
+    let mut query = SearchQuery::with_req(seed);
+    query.page = 1;
+    let result = core.search(query.clone())?;
+    let mut items = result.items;
+    if items.is_empty() {
+        // اگر عبارت دقیق نتیجه نداد، از چند کلمهٔ اول استفاده کن
+        let words: Vec<&str> = seed.split_whitespace().take(2).collect();
+        if !words.is_empty() && words.join(" ") != seed {
+            query.req = words.join(" ");
+            if let Ok(fallback) = core.search(query) {
+                items = fallback.items;
+            }
+        }
+    }
+    if items.is_empty() {
+        return Ok(items);
+    }
+    let status = core.ai_status();
+    if status.state != "ready" {
+        return Ok(items.into_iter().take(12).collect());
+    }
+    let texts: Vec<String> = items
+        .iter()
+        .map(|b| format!("{} {}", b.title, b.authors))
+        .collect();
+    if let Ok(mut vectors) = core.ai.embed(&texts) {
+        if let Ok(mut seed_vec) = core.ai.embed(&[seed.to_string()]) {
+            if let Some(seed_vec) = seed_vec.pop() {
+                let mut scored: Vec<(f32, Book)> = items
+                    .into_iter()
+                    .zip(vectors.drain(..))
+                    .map(|(book, vector)| (cosine(&seed_vec, &vector), book))
+                    .collect();
+                scored.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+                return Ok(scored.into_iter().take(12).map(|(_, b)| b).collect());
+            }
+        }
+    }
+    Ok(items.into_iter().take(12).collect())
+}
+
+fn cosine(a: &[f32], b: &[f32]) -> f32 {
+    a.iter().zip(b).map(|(x, y)| x * y).sum()
+}
+
+pub fn setup(state: &mut State, waker: Waker) {
+    state.search_loader.set_waker(waker.clone());
+    state.latest_loader.set_waker(waker.clone());
+    state.detail_loader.set_waker(waker.clone());
+    state.for_you_loader.set_waker(waker.clone());
+    state.probe_loader.set_waker(waker.clone());
+    state.image_cache = Some(Arc::new(ImageCache::new(waker)));
+    match state.page {
+        Page::Detail if !state.detail.id.is_empty() => {
+            let id = state.detail.id.clone();
+            state.open_detail(id);
+        }
+        Page::Search if !state.query_input.text.trim().is_empty() => {
+            state.run_search(None);
+        }
+        Page::ForYou if !state.for_you_input.text.trim().is_empty() => {
+            state.start_for_you();
+        }
+        Page::Batch if !state.batch_input.text.trim().is_empty() => {
+            state.start_batch();
+        }
+        _ => {}
+    }
+    state.load_latest(1);
+    state.core.ensure_ai_ready();
+    if state.page == Page::Status {
+        state.refresh_probe();
+    }
+}
+
+pub fn poll(state: &mut State, _now: f64, tx: &mut Tx) -> bool {
+    let mut changed = false;
+
+    // جلدهای آماده‌شده
+    if let Some(cache) = state.image_cache.clone() {
+        let events = state.core.take_cover_events();
+        if !events.is_empty() {
+            for (md5, bytes) in events {
+                let image = cache.load(bytes.as_slice().to_vec());
+                state.images.insert(md5, image);
+            }
+            changed = true;
+        }
+    }
+    if state.core.has_pending_covers() {
+        tx.wake_after(Duration::from_millis(150));
+    }
+    // تصاویر در حال رمزگشایی ممکن است پس از چند فریم آماده شوند
+    if !state.images.is_empty() {
+        let pending_decode = state
+            .images
+            .values()
+            .any(|image| image.size().is_none() && image.error().is_none());
+        if pending_decode {
+            tx.wake_after(Duration::from_millis(120));
+        }
+    }
+
+    // وضعیت مدل‌ها
+    let model = state.core.model_status();
+    if model.state != state.last_model_state
+        || model.downloaded_bytes != state.last_model_bytes
+        || model.current_file != state.last_model_file
+    {
+        state.last_model_state = model.state.clone();
+        state.last_model_bytes = model.downloaded_bytes;
+        state.last_model_file = model.current_file.clone();
+        changed = true;
+    }
+    if model.state == "downloading" || model.state == "checking" {
+        tx.wake_after(Duration::from_millis(500));
+    }
+    if model.state == "ready" {
+        let ai = state.core.ai_status();
+        if ai.state == "idle" {
+            state.core.ensure_ai_ready();
+            changed = true;
+        }
+    }
+
+    // وضعیت هوش مصنوعی
+    let ai = state.core.ai_status();
+    if ai.state != state.last_ai_state || ai.error.as_deref().unwrap_or("") != state.last_ai_error {
+        state.last_ai_state = ai.state.clone();
+        state.last_ai_error = ai.error.clone().unwrap_or_default();
+        state.ai_started = ai.state == "loading" || ai.state == "ready";
+        changed = true;
+    }
+    if ai.state == "loading" {
+        tx.wake_after(Duration::from_millis(500));
+    }
+
+    // وضعیت به‌روزرسانی
+    let update = state.core.update_status();
+    let update_sig = format!(
+        "{}|{}|{}|{}|{}",
+        update.state,
+        update.downloaded / 64 / 1024,
+        update.total / 1024,
+        update.info.as_ref().map(|i| i.version.as_str()).unwrap_or(""),
+        update.error.as_deref().unwrap_or("")
+    );
+    if update_sig != state.last_update_sig {
+        state.last_update_sig = update_sig;
+        changed = true;
+    }
+    if update.state == "checking" {
+        tx.wake_after(Duration::from_millis(1200));
+    } else if update.state == "downloading" {
+        tx.wake_after(Duration::from_millis(400));
+    }
+
+    // نتایج جست‌وجو
+    if let Some(result) = state.search_loader.take() {
+        state.search = match result {
+            Ok(result) => LoadState::Ready(result),
+            Err(error) => LoadState::Error(error),
+        };
+        changed = true;
+    }
+    // آخرین کتاب‌ها
+    if let Some(result) = state.latest_loader.take() {
+        state.latest = match result {
+            Ok(items) => LoadState::Ready(items),
+            Err(error) => LoadState::Error(error),
+        };
+        changed = true;
+    }
+    // جزئیات کتاب
+    if let Some(result) = state.detail_loader.take() {
+        match result {
+            Ok(book) => {
+                state.detail.book = LoadState::Ready(book);
+                state.detail.translation = TranslateState::Idle;
+                state.detail.translation_started_for.clear();
+            }
+            Err(error) => {
+                state.detail.book = LoadState::Error(error);
+            }
+        }
+        changed = true;
+    }
+    // پیشنهاد هوشمند
+    if let Some(result) = state.for_you_loader.take() {
+        state.for_you = match result {
+            Ok(items) => LoadState::Ready(items),
+            Err(error) => LoadState::Error(error),
+        };
+        changed = true;
+    }
+    // بررسی زنده آینه‌ها
+    if let Some(result) = state.probe_loader.take() {
+        state.status.loading = false;
+        if let Ok(probe) = result {
+            state.status.probe = Some(probe);
+            changed = true;
+        }
+    }
+
+    // شروع خودکار ترجمهٔ توضیحات کتاب در صفحهٔ جزئیات
+    if state.page == Page::Detail
+        && matches!(state.detail.book, LoadState::Ready(_))
+        && matches!(state.detail.translation, TranslateState::Idle)
+    {
+        let ai_state = state.core.ai_status().state;
+        let model_state = state.core.model_status().state;
+        if ai_state == "ready" {
+            state.start_translation();
+            changed = true;
+        } else if ai_state == "error" {
+            state.detail.translation = TranslateState::Error(
+                state
+                    .core
+                    .ai_status()
+                    .error
+                    .unwrap_or_else(|| "مدل ترجمه آماده نیست".into()),
+            );
+            changed = true;
+        } else {
+            // منتظر آماده‌شدن مدل‌ها یا بارگذاری مدل بمان
+            if model_state == "downloading" || model_state == "checking" || ai_state == "loading" {
+                tx.wake_after(Duration::from_millis(500));
+            }
+        }
+    }
+
+    // رویدادهای ترجمهٔ جاری
+    if let Some(rx) = &state.translate_rx {
+        let mut disconnected = false;
+        loop {
+            match rx.try_recv() {
+                Ok(TranslateEvent::Progress { done, total, text }) => {
+                    state.detail.translation = TranslateState::Loading { done, total, text };
+                    changed = true;
+                }
+                Ok(TranslateEvent::Done(text)) => {
+                    state.detail.translation = TranslateState::Ready { text };
+                    changed = true;
+                }
+                Ok(TranslateEvent::Error(error)) => {
+                    state.detail.translation = TranslateState::Error(error);
+                    changed = true;
+                }
+                Err(TryRecvError::Empty) => break,
+                Err(TryRecvError::Disconnected) => {
+                    disconnected = true;
+                    break;
+                }
+            }
+        }
+        if disconnected {
+            state.translate_rx = None;
+        } else {
+            tx.wake_after(Duration::from_millis(120));
+        }
+    }
+
+    // نتایج جست‌وجوی دسته‌ای
+    if let Some(rx) = &state.batch_rx {
+        let mut disconnected = false;
+        loop {
+            match rx.try_recv() {
+                Ok(rows) => {
+                    state.batch_rows = rows;
+                    changed = true;
+                }
+                Err(TryRecvError::Empty) => break,
+                Err(TryRecvError::Disconnected) => {
+                    disconnected = true;
+                    break;
+                }
+            }
+        }
+        if disconnected {
+            state.batch_rx = None;
+            state.batch_running = false;
+            changed = true;
+        } else {
+            tx.wake_after(Duration::from_millis(150));
+        }
+    }
+
+    // باز کردن لینک‌ها
+    if let Some(url) = state.pending_open.take() {
+        if let Err(error) = tx.open_url(&url) {
+            state.notify(format!("باز کردن لینک ناموفق بود: {error}"));
+            changed = true;
+        }
+    }
+
+    // پاک‌کردن پیام موقت
+    if let Some((_, until)) = &state.toast {
+        if Instant::now() >= *until {
+            state.toast = None;
+            changed = true;
+        } else {
+            tx.wake_after(Duration::from_millis(300));
+        }
+    }
+
+    // اگر روی صفحهٔ وضعیت هستیم و بررسی انجام نشده، شروع کن
+    if state.page == Page::Status && state.status.probe.is_none() && !state.status.loading {
+        state.refresh_probe();
+        changed = true;
+    }
+
+    changed
+}
+
+pub fn run() {
+    let mut spec = AppSpec::new(
+        "کتابخانهٔ فارسی — Library Genesis",
+        (1320.0, 880.0),
+        State::new,
+        crate::ui::view,
+    );
+    spec.min_size = Some((980.0, 640.0));
+    spec.fonts = crate::ui::theme::FONTS;
+    spec.families = ("Vazirmatn", "monospace");
+    spec.setup = Some(setup);
+    spec.poll = Some(poll);
+    spec.scenes = &[
+        ("search", |s: &mut State| {
+            s.query_input.replace_text("python");
+            s.page = Page::Search;
+        }),
+        ("search-filters", |s: &mut State| {
+            s.query_input.replace_text("python");
+            s.filters_open = true;
+            s.filter_lang = "eng".into();
+            s.filter_ext = "pdf".into();
+            s.filter_year.replace_text("2020");
+            s.page = Page::Search;
+        }),
+        ("detail", |s: &mut State| {
+            s.detail.id = "104838884".into();
+            s.page = Page::Detail;
+        }),
+        ("detail-ar", |s: &mut State| {
+            s.detail.id = "3309005".into();
+            s.page = Page::Detail;
+        }),
+        ("latest", |s: &mut State| {
+            s.page = Page::Latest;
+        }),
+        ("bookmarks", |s: &mut State| {
+            s.page = Page::Bookmarks;
+        }),
+        ("for-you", |s: &mut State| {
+            s.page = Page::ForYou;
+        }),
+        ("batch", |s: &mut State| {
+            s.page = Page::Batch;
+        }),
+        ("for-you-run", |s: &mut State| {
+            s.page = Page::ForYou;
+            s.for_you_input.replace_text("artificial intelligence and machine learning");
+        }),
+        ("batch-run", |s: &mut State| {
+            s.page = Page::Batch;
+            s.batch_input.replace_text("python\nmachine learning\nthe great gatsby");
+        }),
+        ("bookmarks-seeded", |s: &mut State| {
+            s.page = Page::Bookmarks;
+            s.prefs.bookmarks.push(SavedBook {
+                id: "104838884".into(),
+                title: "Python Essentials 1: The Official OpenEDG Python Institute beginners course".into(),
+                authors: "The OpenEDG Python Institute".into(),
+                year: "2022".into(),
+                extension: "epub".into(),
+                size: "3 MB".into(),
+                md5: "abed2924cd3eedf0fac0c8d94a22620a".into(),
+                edition_id: "147748488".into(),
+                cover_bucket: 3625000,
+            });
+        }),
+        ("status", |s: &mut State| {
+            s.page = Page::Status;
+        }),
+        ("about", |s: &mut State| {
+            s.page = Page::About;
+        }),
+        ("light", |s: &mut State| {
+            s.dark = false;
+        }),
+    ];
+    rune::run(spec);
+}
