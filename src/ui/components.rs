@@ -14,8 +14,9 @@ use crate::ui::theme::{
 };
 
 pub fn card(pal: &Palette) -> El {
+    // سطح گروه‌ها هم‌رنگ زمینهٔ اصلی است؛ ساختار فقط از خطوط مویی می‌آید.
     col()
-        .fill(pal.surface)
+        .fill(pal.bg)
         .border(1.0, pal.border)
         .radius(R_CARD)
         .min_w(0.0)
@@ -27,10 +28,11 @@ pub fn card_pad(pal: &Palette, pad: f32) -> El {
 
 /// سطح پیوسته و بدون فاصله؛ بخش‌ها داخل آن با خطوط ۱ پیکسلی از هم جدا می‌شوند.
 pub fn sheet(pal: &Palette) -> El {
+    // بدون سطح متمایز: ستون اصلی در همهٔ صفحه‌ها یک رنگ دارد و فقط خطوط ۱px گروه‌ها را می‌سازند.
     col()
         .w_full()
         .min_w(0.0)
-        .fill(pal.surface)
+        .fill(pal.bg)
         .border(1.0, pal.border)
         .radius(R_CARD)
 }
@@ -759,8 +761,8 @@ pub fn book_row(state: &State, book: &Book, pal: &Palette, divider: bool) -> El 
         .gap(sp(3.0))
         .px(sp(2.5))
         .pt(sp(2.5))
-        .pb(if divider { 0.0 } else { 10.0 })
-        .fill(pal.surface)
+        .pb(if divider { sp(0.0) } else { sp(2.5) })
+        .fill(pal.bg)
         .hover_fill(pal.surface2.mix(pal.surface, 0.60))
         .child(cover)
         .child(body);

@@ -1954,7 +1954,7 @@ fn settings_card(
         .key(key.to_string())
         .w_full()
         .min_w(0.0)
-        .fill(pal.surface)
+        .fill(pal.bg)
         .gap(sp(2.0))
         .padding(sp(2.5))
         .child(
