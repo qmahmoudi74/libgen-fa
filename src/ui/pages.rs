@@ -12,7 +12,7 @@ use crate::ui::components::{
 };
 use crate::ui::icons;
 use crate::ui::theme::{
-    CTRL_LG, CTRL_SM, DETAIL_COVER_H, DETAIL_COVER_W, GRID_GAP, GRID_MIN, ICON_SM, ICON_XS,
+    CTRL_MD, CTRL_SM, DETAIL_COVER_H, DETAIL_COVER_W, GRID_GAP, GRID_MIN, ICON_SM, ICON_XS,
     Palette, PROGRESS_H, R_INNER, TEXTAREA_H, body, bold, display, medium, mono, sans, sp,
 };
 
@@ -280,7 +280,7 @@ fn search_bar(s: &State, pal: &Palette, key: &str) -> El {
         .key(format!("{key}-input"))
         .label("جست‌وجوی کتاب")
         .grow(1.0)
-        .h(CTRL_LG)
+        .h(CTRL_MD)
         .placeholder("نام کتاب، نویسنده یا موضوع…", pal.muted)
         .on_edit(|st: &mut State| &mut st.query_input)
         .on_submit(|st: &mut State, _| st.run_search(None));
@@ -1731,7 +1731,7 @@ pub fn for_you_view(s: &State, pal: &Palette) -> El {
         .key("for-you-input")
         .label("موضوع پیشنهاد هوشمند")
         .grow(1.0)
-        .h(CTRL_LG)
+        .h(CTRL_MD)
         .placeholder("مثلاً: کتاب‌هایی دربارهٔ هوش مصنوعی و یادگیری ماشین", pal.muted)
         .on_edit(|st: &mut State| &mut st.for_you_input)
         .on_submit(|st: &mut State, _| st.start_for_you());
@@ -2443,9 +2443,10 @@ fn update_settings(s: &State, pal: &Palette) -> El {
                         }
                     },
                 ))
-                .child(small_button(
+                .child(button(
                     "update-check-inline",
                     "بررسی دوباره",
+                    Variant::Outline,
                     pal,
                     |st: &mut State| {
                         st.core.check_update();
@@ -2522,9 +2523,10 @@ fn update_settings(s: &State, pal: &Palette) -> El {
         row()
             .key("update-check-row")
             .gap(sp(1.5))
-            .child(small_button(
+            .child(button(
                 "update-check",
                 "بررسی به‌روزرسانی",
+                Variant::Outline,
                 pal,
                 |st: &mut State| {
                     st.core.check_update();

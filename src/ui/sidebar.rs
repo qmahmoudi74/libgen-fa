@@ -62,15 +62,9 @@ fn nav_group(label: &str, items: &[NavItem], s: &State, pal: &Palette, first: bo
         el()
             .w_full()
             .px(sp(3.0))
-            .py(sp(1.25))
-            .border_sides(
-                if first {
-                    [0.0, 0.0, 1.0, 0.0]
-                } else {
-                    [1.0, 0.0, 1.0, 0.0]
-                },
-                pal.border,
-            )
+            .pt(if first { sp(1.25) } else { sp(4.0) })
+            .pb(sp(1.25))
+            .border_sides([0.0, 0.0, 1.0, 0.0], pal.border)
             .child(
                 text(label.to_string())
                     .font(medium(8.5))

@@ -8,7 +8,7 @@ use crate::core::format::{display_size, format_number};
 use crate::core::types::Book;
 use crate::ui::icons;
 use crate::ui::theme::{
-    BADGE_H, COVER_ASPECT, CTRL_LG, CTRL_MD, CTRL_SM, GRID_GAP, GRID_MIN, HINT_W, ICON_2XS, ICON_LG,
+    BADGE_H, COVER_ASPECT, CTRL_MD, CTRL_SM, GRID_GAP, GRID_MIN, HINT_W, ICON_2XS, ICON_LG,
     ICON_MD, ICON_SM, ICON_XS, Palette, ROW_COVER_H, ROW_COVER_W, R_CARD, R_INNER, R_PILL, SPACE_1,
     SPACE_2, body, bold, display, medium, mono, sp,
 };
@@ -438,7 +438,7 @@ pub fn field(edit: &TextEdit, pal: &Palette) -> El {
         .placeholder_font(body(11.5))
         .single_line()
         .align_y(Align::Center)
-        .h(CTRL_LG)
+        .h(CTRL_MD)
         .px(sp(2.5))
         .radius(R_PILL)
         .fill(pal.surface)
