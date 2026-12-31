@@ -64,7 +64,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cargo/bin/rune
-          key: rune-cli-${{ runner.os }}-${{ env.RUNE_REV }}
+          key: rune-cli-${{ runner.os }}-${{ runner.arch }}-${{ env.RUNE_REV }}
 
       - name: Install Rune CLI
         if: steps.rune-cli-cache.outputs.cache-hit != 'true'
@@ -119,6 +119,7 @@ jobs:
 
       - name: Generate latest.json
         run: |
+          find dist -name '*.bundle.json' -delete
           VERSION="1.0.${{ github.run_number }}"
           python scripts/make-latest-json.py "$VERSION" dist dist/latest.json
           cat dist/latest.json
