@@ -28,7 +28,7 @@ npm run ai:warm               # گرم‌کردن مدل روی سرور (برا
 
 - اپ دسکتاپ با **Tauri 2 (Rust)** ساخته می‌شود: پوستهٔ سبک Rust پنجره را باز می‌کند، سرور Next.js standalone را به‌صورت sidecar با Node اجرا می‌کند و بعد از آماده‌شدن به `127.0.0.1` همان پورت می‌رود. مدل‌ها و وابستگی‌های نیتیو داخل منابع اپ بسته‌بندی می‌شوند.
 - ساخت محلی: `npm run prepare:tauri` (آماده‌سازی بیلد standalone + مدل‌ها + Node sidecar) و سپس `npm run tauri:build` (یا `npx tauri build`). در پایان بستن پنجره، پروسهٔ سرور محلی هم متوقف می‌شود.
-- **انتشار خودکار:** با هر push روی شاخهٔ `main`، ورک‌فلوی `.github/workflows/release.yml` نسخه را به `1.0.<شمارهٔ اجرا>` افزایش می‌دهد و بیلدهای **ویندوز (NSIS)، لینوکس (AppImage/DEB)، مک Apple Silicon و مک Intel** را می‌سازد و در GitHub Releases با `latest.json` منتشر می‌کند.
+- **انتشار خودکار:** با هر push روی شاخهٔ `main`، ورک‌فلوی `.github/workflows/release.yml` نسخه را به `1.0.<شمارهٔ اجرا>` افزایش می‌دهد و بیلدهای **ویندوز (NSIS)، لینوکس (AppImage/DEB) و مک Apple Silicon (arm64)** را می‌سازد و در GitHub Releases با `latest.json` منتشر می‌کند. (نسخهٔ macOS Intel با ONNX Runtime 1.31 پشتیبانی نمی‌شود؛ روی مک‌های Intel از Docker/وب استفاده کنید.)
 - **آپدیت خودکار:** اپ نصب‌شده هنگام اجرا `releases/latest/download/latest.json` را بررسی می‌کند و در صورت وجود نسخهٔ جدید، بستهٔ امضاشده را دانلود و نصب می‌کند و دوباره اجرا می‌شود. کلید عمومی در `src-tauri/tauri.conf.json` و کلید خصوصی در GitHub Secret با نام `TAURI_SIGNING_PRIVATE_KEY` است (پشتیبان محلی: `~/.tauri/libgen-fa.key`).
 - بیلدهای مک بدون گواهی Apple Developer به‌صورت unsigned ساخته می‌شوند؛ برای توزیع بدون هشدار Gatekeeper باید گواهی Developer ID و notarization اضافه شود.
 

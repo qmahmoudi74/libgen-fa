@@ -31,9 +31,6 @@ jobs:
           - name: macos-arm64
             platform: macos-15
             args: --bundles app,dmg
-          - name: macos-x64
-            platform: macos-15-intel
-            args: --bundles app,dmg
 
     runs-on: ${{ matrix.platform }}
     steps:
@@ -66,7 +63,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             libwebkit2gtk-4.1-dev \
-            libappindicator3-dev \
             libayatana-appindicator3-dev \
             librsvg2-dev \
             libgtk-3-dev \
@@ -100,7 +96,7 @@ jobs:
           releaseBody: |
             نسخهٔ دسکتاپ کتابخانهٔ فارسی (Library Genesis) همراه با مدل‌های هوش مصنوعی.
 
-            - نسخه‌های ویندوز (NSIS)، لینوکس (AppImage و deb) و مک (Apple Silicon و Intel)
+            - نسخه‌های ویندوز (NSIS)، لینوکس (AppImage و deb) و مک Apple Silicon (arm64)
             - آپدیت خودکار: نسخه‌های نصب‌شده هنگام اجرا آخرین ریلیز را بررسی و نصب می‌کنند.
             - مدل‌های ترجمه و embedding داخل بسته هستند؛ برای جست‌وجو به اینترنت نیاز است.
           releaseDraft: false
