@@ -1,16 +1,14 @@
-use rune::{Align, Color, Direction, El, col, el, row, text, text_input};
+use rune::{Align, Color, Direction, El, col, el, icon, row, text, text_input};
 
-use crate::app::{
-    LoadState, Page, State, TranslateState,
-};
+use crate::app::{LoadState, Page, State, TranslateState};
 use crate::core::format::{format_bytes, format_duration, format_number};
 use crate::core::types::{Book, LatestBook, SearchQuery};
 use crate::ui::components::{
-    badge, book_card, button, button_with_icon, card_pad, chip, cover_el, empty_box,
-    error_box, field, kv_row, loading_box, page_title, progress_bar, section_title, small_button,
+    badge, book_card, button, button_with_icon, card_pad, chip, cover_el, empty_box, error_box,
+    field, kv_row, loading_box, page_title, progress_bar, section_title, small_button,
 };
 use crate::ui::icons;
-use crate::ui::theme::{Palette, R_CARD, R_INNER, body, bold, display, medium, sans};
+use crate::ui::theme::{Palette, R_CARD, R_INNER, R_PILL, body, bold, display, medium, sans};
 
 const LANGS: &[(&str, &str)] = &[
     ("", "همهٔ زبان‌ها"),
@@ -128,19 +126,22 @@ fn filter_panel(s: &State, pal: &Palette) -> El {
         .w_full()
         .gap(14.0)
         .child(
-            col().gap(8.0).child(
-                text("زبان").font(medium(12.0)).color(pal.text),
-            ).child(langs),
+            col()
+                .gap(8.0)
+                .child(text("زبان").font(medium(12.0)).color(pal.text))
+                .child(langs),
         )
         .child(
-            col().gap(8.0).child(
-                text("نوع فایل").font(medium(12.0)).color(pal.text),
-            ).child(exts),
+            col()
+                .gap(8.0)
+                .child(text("نوع فایل").font(medium(12.0)).color(pal.text))
+                .child(exts),
         )
         .child(
-            col().gap(8.0).child(
-                text("حجم فایل").font(medium(12.0)).color(pal.text),
-            ).child(sizes),
+            col()
+                .gap(8.0)
+                .child(text("حجم فایل").font(medium(12.0)).color(pal.text))
+                .child(sizes),
         )
         .child(
             row()
@@ -148,35 +149,49 @@ fn filter_panel(s: &State, pal: &Palette) -> El {
                 .gap(10.0)
                 .w_full()
                 .child(
-                    col().gap(6.0).child(text("سال نشر (میلادی)").font(medium(12.0)).color(pal.text)).child(year),
+                    col()
+                        .gap(6.0)
+                        .child(text("سال نشر (میلادی)").font(medium(12.0)).color(pal.text))
+                        .child(year),
                 )
                 .child(
-                    col().gap(6.0).child(text("نویسنده").font(medium(12.0)).color(pal.text)).child(author),
+                    col()
+                        .gap(6.0)
+                        .child(text("نویسنده").font(medium(12.0)).color(pal.text))
+                        .child(author),
                 )
                 .child(
-                    col().gap(6.0).child(text("ناشر").font(medium(12.0)).color(pal.text)).child(publisher),
+                    col()
+                        .gap(6.0)
+                        .child(text("ناشر").font(medium(12.0)).color(pal.text))
+                        .child(publisher),
                 ),
         )
         .child(
-            row().w_full().justify_between().center_y().child(
-                text("فیلترها به‌صورت خودکار به جست‌وجوی گوگل‌مانند اضافه می‌شوند.")
-                    .font(body(11.0))
-                    .color(pal.muted)
-                    .wrap()
-                    .grow(1.0),
-            ).child(small_button(
-                "clear-filters",
-                "پاک‌کردن فیلترها",
-                pal,
-                |st: &mut State| {
-                    st.filter_lang.clear();
-                    st.filter_ext.clear();
-                    st.filter_fsize.clear();
-                    st.filter_year.replace_text("");
-                    st.filter_author.replace_text("");
-                    st.filter_publisher.replace_text("");
-                },
-            )),
+            row()
+                .w_full()
+                .justify_between()
+                .center_y()
+                .child(
+                    text("فیلترها به‌صورت خودکار به جست‌وجوی گوگل‌مانند اضافه می‌شوند.")
+                        .font(body(11.0))
+                        .color(pal.muted)
+                        .wrap()
+                        .grow(1.0),
+                )
+                .child(small_button(
+                    "clear-filters",
+                    "پاک‌کردن فیلترها",
+                    pal,
+                    |st: &mut State| {
+                        st.filter_lang.clear();
+                        st.filter_ext.clear();
+                        st.filter_fsize.clear();
+                        st.filter_year.replace_text("");
+                        st.filter_author.replace_text("");
+                        st.filter_publisher.replace_text("");
+                    },
+                )),
         )
 }
 
@@ -267,43 +282,202 @@ fn grid() -> El {
     el().w_full().auto_fit_columns(300.0).gap(12.0)
 }
 
+fn home_pill(
+    key: impl Into<String>,
+    label: &str,
+    glyph: &'static rune::Icon,
+    fg: Color,
+    bg: Color,
+    border: Color,
+    _pal: &Palette,
+    on_press: impl Fn(&mut State) + 'static,
+) -> El {
+    el().key(key.into())
+        .role("button")
+        .label(label)
+        .focusable(true)
+        .h(38.0)
+        .px(15.0)
+        .center()
+        .gap(7.0)
+        .radius(R_PILL)
+        .fill(bg)
+        .border(1.0, border)
+        .hover_fill(bg.mix(fg, 0.10))
+        .press_scale(0.97)
+        .on_press(on_press)
+        .child(icon(glyph, 15.0).color(fg))
+        .child(text(label.to_string()).font(medium(12.5)).color(fg))
+}
+
+fn icon_tile(glyph: &'static rune::Icon, fg: Color, bg: Color) -> El {
+    el().size(38.0, 38.0)
+        .radius(R_INNER)
+        .fill(bg)
+        .center()
+        .shrink()
+        .child(icon(glyph, 18.0).color(fg))
+}
+
+fn home_badge(label: &str, glyph: &'static rune::Icon, color: Color, pal: &Palette) -> El {
+    el().h(27.0)
+        .px(10.0)
+        .center()
+        .gap(6.0)
+        .radius(R_PILL)
+        .fill(color.mix(pal.surface, 0.88))
+        .border(1.0, color.mix(pal.border, 0.55))
+        .child(icon(glyph, 12.0).color(color))
+        .child(text(label.to_string()).font(medium(10.5)).color(color))
+}
+
 pub fn home_view(s: &State, pal: &Palette) -> El {
-    let mut page = col().w_full().gap(20.0);
-    let mut hero = card_pad(pal, 28.0)
+    let mut page = col().w_full().gap(18.0);
+    let ai = s.core.ai_status();
+    let model = s.core.model_status();
+
+    // سربرگ صفحه: عنوان، توضیح، نشان‌ها و دکمه‌های اصلی
+    let mut hero = col().gap(10.0).w_full();
+    hero = hero.child(
+        row()
+            .flex_wrap()
+            .gap(8.0)
+            .center_y()
+            .w_full()
+            .child(
+                el().h(27.0)
+                    .px(10.0)
+                    .center()
+                    .gap(6.0)
+                    .radius(R_PILL)
+                    .fill(pal.brand_soft)
+                    .border(1.0, pal.brand.mix(pal.border, 0.5))
+                    .child(icon(&icons::SPARKLE, 12.0).color(pal.brand))
+                    .child(
+                        text("کتابخانهٔ بومی Library Genesis")
+                            .font(medium(10.5))
+                            .color(pal.brand),
+                    ),
+            )
+            .child(home_badge(
+                if ai.state == "ready" {
+                    "هوش مصنوعی محلی آماده است"
+                } else if model.state == "downloading" || model.state == "checking" {
+                    "آماده‌سازی مدل‌های هوش مصنوعی"
+                } else {
+                    "هوش مصنوعی محلی"
+                },
+                &icons::STAR,
+                if ai.state == "ready" {
+                    pal.emerald
+                } else {
+                    pal.gold
+                },
+                pal,
+            ))
+            .child(home_badge(
+                "بدون ارسال متن به سرور",
+                &icons::GLOBE,
+                pal.violet,
+                pal,
+            )),
+    );
+    hero = hero.child(
+        text("کتابخانهٔ فارسی")
+            .font(display(40.0))
+            .color(pal.text)
+            .align(Align::Start),
+    );
+    hero = hero.child(
+        text("جست‌وجو در میلیون‌ها کتاب، مقاله و مجله؛ ترجمهٔ هوشمند و پیشنهاد معنایی")
+            .font(medium(15.5))
+            .color(pal.brand.mix(pal.violet, 0.35))
+            .wrap()
+            .max_w(760.0)
+            .align(Align::Start),
+    );
+    hero = hero.child(
+        text("کتاب‌ها را از آینه‌های واقعی Library Genesis پیدا کن، جزئیات و جلدها را ببین و توضیحات را همان‌جا به فارسی بخوان. همه‌چیز بومی، سریع و راست‌به‌چپ است.")
+            .font(body(13.0))
+            .color(pal.muted)
+            .wrap()
+            .max_w(760.0)
+            .align(Align::Start),
+    );
+    hero = hero.child(
+        row()
+            .flex_wrap()
+            .gap(8.0)
+            .w_full()
+            .child(home_pill(
+                "home-cta-search",
+                "جست‌وجوی پیشرفته",
+                &icons::SEARCH,
+                pal.on_brand,
+                pal.brand,
+                pal.brand,
+                pal,
+                |st: &mut State| st.navigate(Page::Search),
+            ))
+            .child(home_pill(
+                "home-cta-for-you",
+                "پیشنهاد هوشمند",
+                &icons::SPARKLE,
+                pal.violet,
+                pal.violet_soft,
+                pal.violet.mix(pal.border, 0.5),
+                pal,
+                |st: &mut State| st.navigate(Page::ForYou),
+            ))
+            .child(home_pill(
+                "home-cta-latest",
+                "تازه‌ترین‌ها",
+                &icons::CLOCK,
+                pal.text,
+                pal.surface,
+                pal.border,
+                pal,
+                |st: &mut State| {
+                    st.navigate(Page::Latest);
+                    if !matches!(st.latest, LoadState::Ready(_)) {
+                        st.load_latest(1);
+                    }
+                },
+            ))
+            .child(home_pill(
+                "home-cta-batch",
+                "جست‌وجوی دسته‌ای",
+                &icons::LIST,
+                pal.text,
+                pal.surface,
+                pal.border,
+                pal,
+                |st: &mut State| st.navigate(Page::Batch),
+            )),
+    );
+    page = page.child(hero);
+
+    // کادر جست‌وجو
+    let mut search_card = card_pad(pal, 18.0)
         .w_full()
-        .gap(14.0)
-        .fill(pal.surface.mix(pal.brand, 0.05));
-    hero = hero
-        .child(
-            text("کتابخانهٔ فارسی")
-                .font(display(38.0))
-                .color(pal.text)
-                .align(Align::Start),
-        )
-        .child(
-            text("جست‌وجو در میلیون‌ها کتاب، مقاله و مجلهٔ Library Genesis — رابط راست‌به‌چپ فارسی، با ترجمهٔ هوشمند و پیشنهاد معنایی.")
-                .font(body(13.5))
-                .color(pal.muted)
-                .wrap()
-                .max_w(760.0)
-                .align(Align::Start),
-        )
-        .child(search_bar(s, pal, "home"));
+        .gap(12.0)
+        .fill(pal.surface)
+        .gradient(pal.surface.mix(pal.brand, 0.07), pal.surface)
+        .border(1.0, pal.brand.mix(pal.border, 0.45));
+    search_card = search_card.child(search_bar(s, pal, "home"));
     let filters = active_filter_labels(s);
     if !filters.is_empty() {
         let mut chips = row().flex_wrap().gap(6.0).w_full();
         for (index, label) in filters.iter().enumerate() {
             chips = chips.child(badge(label, pal.brand, pal).key(format!("active-filter-{index}")));
         }
-        hero = hero.child(chips);
+        search_card = search_card.child(chips);
     }
     if s.filters_open {
-        hero = hero.child(filter_panel(s, pal));
+        search_card = search_card.child(filter_panel(s, pal));
     }
-    page = page.child(hero);
-
     // موضوع‌های پیشنهادی
-    let mut topics = row().flex_wrap().gap(8.0).w_full();
+    let mut topics = row().flex_wrap().gap(7.0).w_full();
     for topic in [
         "برنامه‌نویسی",
         "هوش مصنوعی",
@@ -324,33 +498,190 @@ pub fn home_view(s: &State, pal: &Palette) -> El {
             move |st: &mut State| st.run_search(Some(q.clone())),
         ));
     }
-    page = page.child(
-        col().gap(8.0).w_full()
-            .child(text("موضوع‌های پرجست‌وجو").font(medium(12.5)).color(pal.text))
-            .child(topics),
+    search_card = search_card.child(
+        row()
+            .w_full()
+            .gap(10.0)
+            .center_y()
+            .child(
+                text("موضوع‌های پرجست‌وجو")
+                    .font(medium(11.5))
+                    .color(pal.muted)
+                    .shrink(),
+            )
+            .child(topics.grow(1.0)),
     );
+    page = page.child(search_card);
+
+    // دستیار هوشمند + پیشنهاد هوشمند
+    let mut assistant = card_pad(pal, 18.0).w_full().gap(11.0);
+    assistant = assistant.child(
+        row().w_full().gap(11.0).center_y()
+            .child(icon_tile(&icons::SPARKLE, pal.violet, pal.violet_soft))
+            .child(
+                col().gap(3.0).grow(1.0).min_w(0.0)
+                    .child(text("دستیار هوشمند").font(bold(15.0)).color(pal.text))
+                    .child(
+                        text("موضوع یا کتاب مورد نظرت را سریع پیدا کن؛ جست‌وجو مستقیم روی داده‌های واقعی لایبجن انجام می‌شود.")
+                            .font(body(11.5))
+                            .color(pal.muted)
+                            .wrap()
+                            .w_full(),
+                    ),
+            ),
+    );
+    let mut assistant_chips = row().flex_wrap().gap(6.0).w_full();
+    for topic in [
+        "Python programming",
+        "machine learning",
+        "artificial intelligence",
+        "world history",
+    ] {
+        let q = SearchQuery::with_req(topic);
+        assistant_chips = assistant_chips.child(chip(
+            format!("assistant-topic-{topic}"),
+            topic,
+            false,
+            pal,
+            move |st: &mut State| st.run_search(Some(q.clone())),
+        ));
+    }
+    assistant = assistant.child(assistant_chips);
+    assistant = assistant.child(
+        row()
+            .flex_wrap()
+            .gap(8.0)
+            .w_full()
+            .child(small_button(
+                "assistant-open-search",
+                "بازکردن جست‌وجوی پیشرفته",
+                pal,
+                |st: &mut State| st.navigate(Page::Search),
+            ))
+            .child(small_button(
+                "assistant-open-batch",
+                "جست‌وجوی دسته‌ای چند کتاب",
+                pal,
+                |st: &mut State| st.navigate(Page::Batch),
+            )),
+    );
+
+    let mut for_you_card = card_pad(pal, 18.0).w_full().gap(11.0);
+    for_you_card = for_you_card.child(
+        row().w_full().gap(11.0).center_y()
+            .child(icon_tile(&icons::STAR, pal.emerald, pal.emerald_soft))
+            .child(
+                col().gap(3.0).grow(1.0).min_w(0.0)
+                    .child(text("پیشنهاد هوشمند").font(bold(15.0)).color(pal.text))
+                    .child(
+                        text("یک موضوع یا توضیح کوتاه بنویس تا کتاب‌های واقعی با شباهت معنایی رتبه‌بندی شوند.")
+                            .font(body(11.5))
+                            .color(pal.muted)
+                            .wrap()
+                            .w_full(),
+                    ),
+            ),
+    );
+    let seed_input = field(&s.for_you_input, pal)
+        .key("home-for-you-input")
+        .grow(1.0)
+        .single_line()
+        .placeholder("مثلاً: هوش مصنوعی و یادگیری ماشین", pal.muted)
+        .on_edit(|st: &mut State| &mut st.for_you_input)
+        .on_submit(|st: &mut State, _| {
+            st.navigate(Page::ForYou);
+            st.start_for_you();
+        });
+    for_you_card = for_you_card.child(row().w_full().gap(8.0).center_y().child(seed_input).child(
+        button_with_icon(
+            "home-for-you-submit",
+            "پیشنهاد بده",
+            &icons::SPARKLE,
+            pal,
+            true,
+            |st: &mut State| {
+                st.navigate(Page::ForYou);
+                st.start_for_you();
+            },
+        ),
+    ));
+    let mut seed_chips = row().flex_wrap().gap(6.0).w_full();
+    for seed in [
+        "artificial intelligence",
+        "Python programming",
+        "کتاب‌های تاریخی ایران",
+    ] {
+        let value = seed.to_string();
+        seed_chips = seed_chips.child(chip(
+            format!("home-seed-{seed}"),
+            seed,
+            false,
+            pal,
+            move |st: &mut State| {
+                st.for_you_input.replace_text(&value);
+                st.navigate(Page::ForYou);
+                st.start_for_you();
+            },
+        ));
+    }
+    for_you_card = for_you_card.child(seed_chips);
+
+    let insights = el()
+        .w_full()
+        .auto_fit_columns(360.0)
+        .gap(14.0)
+        .child(assistant)
+        .child(for_you_card);
+    page = page.child(insights);
 
     // تازه‌ترین کتاب‌ها
     let mut latest_section = col().gap(12.0).w_full();
-    let header = row().w_full().justify_between().center_y()
-        .child(section_title("تازه‌ترین کتاب‌ها", Some("آخرین فایل‌های اضافه‌شده به Library Genesis"), pal).grow(1.0))
-        .child(small_button("home-all-latest", "همهٔ تازه‌ها", pal, |st: &mut State| {
-            st.navigate(Page::Latest);
-            if !matches!(st.latest, LoadState::Ready(_)) {
-                st.load_latest(1);
-            }
-        }));
+    let header = row()
+        .w_full()
+        .justify_between()
+        .center_y()
+        .gap(10.0)
+        .child(
+            row()
+                .gap(10.0)
+                .center_y()
+                .grow(1.0)
+                .min_w(0.0)
+                .child(icon_tile(&icons::CLOCK, pal.brand, pal.brand_soft))
+                .child(
+                    section_title(
+                        "تازه‌ترین کتاب‌ها",
+                        Some("آخرین فایل‌های اضافه‌شده به Library Genesis"),
+                        pal,
+                    )
+                    .grow(1.0),
+                ),
+        )
+        .child(button_with_icon(
+            "home-all-latest",
+            "همهٔ تازه‌ها",
+            &icons::BACK,
+            pal,
+            false,
+            |st: &mut State| {
+                st.navigate(Page::Latest);
+                if !matches!(st.latest, LoadState::Ready(_)) {
+                    st.load_latest(1);
+                }
+            },
+        ));
     latest_section = latest_section.child(header);
     match &s.latest {
         LoadState::Idle | LoadState::Loading => {
-            latest_section = latest_section.child(loading_box("در حال دریافت تازه‌ترین کتاب‌ها…", pal));
+            latest_section =
+                latest_section.child(loading_box("در حال دریافت تازه‌ترین کتاب‌ها…", pal));
         }
         LoadState::Error(error) => {
             latest_section = latest_section.child(error_box(error, pal));
         }
         LoadState::Ready(items) => {
-            let mut g = grid();
-            for item in items.iter().take(12) {
+            let mut g = el().w_full().auto_fit_columns(235.0).gap(12.0);
+            for item in items.iter().take(8) {
                 let book = latest_to_book(item);
                 g = g.child(book_card(s, &book, pal));
             }
@@ -456,11 +787,26 @@ pub fn search_view(s: &State, pal: &Palette) -> El {
 
 pub fn latest_view(s: &State, pal: &Palette) -> El {
     let mut page = col().w_full().gap(16.0);
-    let header = row().w_full().justify_between().center_y()
-        .child(page_title("تازه‌ترین کتاب‌ها", Some("آخرین فایل‌های اضافه‌شده بر اساس فید RSS لایبجن"), pal).grow(1.0))
-        .child(small_button("latest-refresh", "به‌روزرسانی", pal, |st: &mut State| {
-            st.load_latest(1);
-        }));
+    let header = row()
+        .w_full()
+        .justify_between()
+        .center_y()
+        .child(
+            page_title(
+                "تازه‌ترین کتاب‌ها",
+                Some("آخرین فایل‌های اضافه‌شده بر اساس فید RSS لایبجن"),
+                pal,
+            )
+            .grow(1.0),
+        )
+        .child(small_button(
+            "latest-refresh",
+            "به‌روزرسانی",
+            pal,
+            |st: &mut State| {
+                st.load_latest(1);
+            },
+        ));
     page = page.child(header);
     match &s.latest {
         LoadState::Idle | LoadState::Loading => {
@@ -471,7 +817,11 @@ pub fn latest_view(s: &State, pal: &Palette) -> El {
         }
         LoadState::Ready(items) => {
             if items.is_empty() {
-                page = page.child(empty_box("فهرست خالی است", "فعلاً کتابی در فید تازه‌ها نیست.", pal));
+                page = page.child(empty_box(
+                    "فهرست خالی است",
+                    "فعلاً کتابی در فید تازه‌ها نیست.",
+                    pal,
+                ));
             } else {
                 let mut g = grid();
                 for item in items {
@@ -482,20 +832,30 @@ pub fn latest_view(s: &State, pal: &Palette) -> El {
             }
             let mut nav = row().w_full().justify_center().gap(10.0);
             if s.latest_page > 1 {
-                nav = nav.child(small_button("latest-prev", "صفحهٔ قبلی", pal, |st: &mut State| {
-                    let page = st.latest_page.saturating_sub(1).max(1);
-                    st.load_latest(page);
-                }));
+                nav = nav.child(small_button(
+                    "latest-prev",
+                    "صفحهٔ قبلی",
+                    pal,
+                    |st: &mut State| {
+                        let page = st.latest_page.saturating_sub(1).max(1);
+                        st.load_latest(page);
+                    },
+                ));
             }
             nav = nav.child(
                 text(format!("صفحهٔ {}", format_number(s.latest_page as u64)))
                     .font(medium(12.0))
                     .color(pal.muted),
             );
-            nav = nav.child(small_button("latest-next", "صفحهٔ بعدی", pal, |st: &mut State| {
-                let page = (st.latest_page + 1).min(20);
-                st.load_latest(page);
-            }));
+            nav = nav.child(small_button(
+                "latest-next",
+                "صفحهٔ بعدی",
+                pal,
+                |st: &mut State| {
+                    let page = (st.latest_page + 1).min(20);
+                    st.load_latest(page);
+                },
+            ));
             page = page.child(nav);
         }
     }
@@ -547,7 +907,12 @@ fn description_card(s: &State, book: &Book, pal: &Palette) -> El {
                 );
             }
         }
-        TranslateState::Loading { done, total, text: partial } => {
+        TranslateState::Loading {
+            done,
+            total,
+            text: partial,
+            stage,
+        } => {
             let mut block = col().gap(8.0).w_full();
             let label = if *total > 0 {
                 format!(
@@ -555,12 +920,25 @@ fn description_card(s: &State, book: &Book, pal: &Palette) -> El {
                     format_number(*done as u64),
                     format_number(*total as u64)
                 )
+            } else if !stage.is_empty() {
+                stage.clone()
             } else {
                 "در حال ترجمهٔ فارسی…".to_string()
             };
-            let head = row().w_full().justify_between().center_y()
+            let head = row()
+                .w_full()
+                .justify_between()
+                .center_y()
                 .child(text(label).font(medium(12.0)).color(pal.violet))
-                .child(badge("در حال ترجمه", pal.gold, pal));
+                .child(badge(
+                    if stage.is_empty() {
+                        "در حال ترجمه"
+                    } else {
+                        "آماده‌سازی"
+                    },
+                    pal.gold,
+                    pal,
+                ));
             block = block.child(head);
             if total > &0 {
                 block = block.child(progress_bar(
@@ -571,7 +949,11 @@ fn description_card(s: &State, book: &Book, pal: &Palette) -> El {
                 ));
             }
             let body_text = if partial.trim().is_empty() {
-                "…".to_string()
+                if stage.is_empty() {
+                    "…".to_string()
+                } else {
+                    "در حال آماده‌سازی موتور ترجمه…".to_string()
+                }
             } else {
                 partial.clone()
             };
@@ -586,9 +968,14 @@ fn description_card(s: &State, book: &Book, pal: &Palette) -> El {
             card_el = card_el.child(block);
         }
         TranslateState::Ready { text: translated } => {
-            let block = col().gap(8.0).w_full()
+            let block = col()
+                .gap(8.0)
+                .w_full()
                 .child(
-                    row().w_full().justify_between().center_y()
+                    row()
+                        .w_full()
+                        .justify_between()
+                        .center_y()
                         .child(text("ترجمهٔ فارسی").font(medium(12.0)).color(pal.violet))
                         .child(badge("کامل", pal.emerald, pal)),
                 )
@@ -603,7 +990,9 @@ fn description_card(s: &State, book: &Book, pal: &Palette) -> El {
             card_el = card_el.child(block);
         }
         TranslateState::Error(error) => {
-            let mut block = col().gap(8.0).w_full()
+            let mut block = col()
+                .gap(8.0)
+                .w_full()
                 .child(
                     text("ترجمهٔ فارسی در دسترس نیست")
                         .font(medium(12.0))
@@ -616,19 +1005,20 @@ fn description_card(s: &State, book: &Book, pal: &Palette) -> El {
                         .wrap()
                         .w_full(),
                 );
-            block = block.child(
-                el()
-                    .self_start()
-                    .child(small_button("translate-retry", "تلاش دوباره", pal, |st: &mut State| {
-                        if st.core.ai_status().state == "ready" {
-                            st.detail.translation = TranslateState::Idle;
-                            st.detail.translation_started_for.clear();
-                            st.start_translation();
-                        } else {
-                            st.notify("مدل ترجمه هنوز آماده نیست؛ کمی بعد دوباره تلاش کن");
-                        }
-                    })),
-            );
+            block = block.child(el().self_start().child(small_button(
+                "translate-retry",
+                "تلاش دوباره",
+                pal,
+                |st: &mut State| {
+                    if st.core.ai_status().state == "ready" {
+                        st.detail.translation = TranslateState::Idle;
+                        st.detail.translation_started_for.clear();
+                        st.start_translation();
+                    } else {
+                        st.notify("مدل ترجمه هنوز آماده نیست؛ کمی بعد دوباره تلاش کن");
+                    }
+                },
+            )));
             card_el = card_el.child(block);
         }
         TranslateState::Skipped => {}
@@ -636,11 +1026,10 @@ fn description_card(s: &State, book: &Book, pal: &Palette) -> El {
     if !book.description.trim().is_empty() {
         let mut original = col().gap(8.0).w_full();
         original = original.child(
-            row().flex_wrap().gap(8.0).child(
-                text("متن اصلی")
-                    .font(medium(12.0))
-                    .color(pal.muted),
-            ),
+            row()
+                .flex_wrap()
+                .gap(8.0)
+                .child(text("متن اصلی").font(medium(12.0)).color(pal.muted)),
         );
         original = original.child(
             text(book.description.clone())
@@ -652,7 +1041,9 @@ fn description_card(s: &State, book: &Book, pal: &Palette) -> El {
                 .w_full(),
         );
         card_el = card_el.child(
-            col().gap(10.0).w_full()
+            col()
+                .gap(10.0)
+                .w_full()
                 .padding(14.0)
                 .radius(R_INNER)
                 .fill(pal.surface2.mix(pal.surface, 0.4))
@@ -673,7 +1064,11 @@ pub fn detail_view(s: &State, pal: &Palette) -> El {
         false,
         |st: &mut State| {
             let back = st.previous_page;
-            st.page = if back == Page::Detail { Page::Home } else { back };
+            st.page = if back == Page::Detail {
+                Page::Home
+            } else {
+                back
+            };
         },
     ));
     if let LoadState::Ready(book) = &s.detail.book {
@@ -681,7 +1076,11 @@ pub fn detail_view(s: &State, pal: &Palette) -> El {
         let marked = s.is_bookmarked(book);
         top = top.child(button_with_icon(
             "detail-bookmark",
-            if marked { "نشان‌شده" } else { "نشان‌کردن" },
+            if marked {
+                "نشان‌شده"
+            } else {
+                "نشان‌کردن"
+            },
             &icons::BOOKMARK,
             pal,
             marked,
@@ -716,15 +1115,13 @@ pub fn detail_view(s: &State, pal: &Palette) -> El {
         }
         LoadState::Error(error) => {
             page = page.child(error_box(error, pal));
-            page = page.child(
-                row().w_full().justify_center().child(button(
-                    "detail-retry",
-                    "تلاش دوباره",
-                    pal,
-                    true,
-                    |st: &mut State| st.retry_detail(),
-                )),
-            );
+            page = page.child(row().w_full().justify_center().child(button(
+                "detail-retry",
+                "تلاش دوباره",
+                pal,
+                true,
+                |st: &mut State| st.retry_detail(),
+            )));
         }
         LoadState::Ready(book) => {
             let cover = cover_el(
@@ -760,7 +1157,9 @@ pub fn detail_view(s: &State, pal: &Palette) -> El {
                     .w_full(),
                 )
                 .child(meta_chip_row(book, pal));
-            if !book.description.trim().is_empty() && matches!(s.detail.translation, TranslateState::Skipped) {
+            if !book.description.trim().is_empty()
+                && matches!(s.detail.translation, TranslateState::Skipped)
+            {
                 info = info.child(
                     text("توضیحات این کتاب فارسی است و به ترجمه نیازی ندارد.")
                         .font(body(11.5))
@@ -784,7 +1183,11 @@ pub fn detail_view(s: &State, pal: &Palette) -> El {
             if !book.mirrors.is_empty() {
                 actions = actions.child(small_button(
                     "detail-mirrors-toggle",
-                    if s.detail.mirrors_open { "بستن آینه‌ها" } else { "آینه‌های دانلود" },
+                    if s.detail.mirrors_open {
+                        "بستن آینه‌ها"
+                    } else {
+                        "آینه‌های دانلود"
+                    },
                     pal,
                     |st: &mut State| st.detail.mirrors_open = !st.detail.mirrors_open,
                 ));
@@ -853,9 +1256,13 @@ pub fn detail_view(s: &State, pal: &Palette) -> El {
                             )),
                     );
                 }
-                page = page.child(card_pad(pal, 16.0).w_full().gap(8.0).child(
-                    text("آینه‌های دانلود").font(medium(12.5)).color(pal.text),
-                ).child(mirrors_col));
+                page = page.child(
+                    card_pad(pal, 16.0)
+                        .w_full()
+                        .gap(8.0)
+                        .child(text("آینه‌های دانلود").font(medium(12.5)).color(pal.text))
+                        .child(mirrors_col),
+                );
             }
 
             // مشخصات
@@ -878,18 +1285,20 @@ pub fn detail_view(s: &State, pal: &Palette) -> El {
                 }
             }
             page = page.child(
-                card_pad(pal, 20.0).w_full().gap(10.0).child(section_title(
-                    "مشخصات",
-                    None,
-                    pal,
-                )).child(details),
+                card_pad(pal, 20.0)
+                    .w_full()
+                    .gap(10.0)
+                    .child(section_title("مشخصات", None, pal))
+                    .child(details),
             );
 
             page = page.child(description_card(s, book, pal));
 
             if !book.tags.trim().is_empty() {
                 page = page.child(
-                    card_pad(pal, 16.0).w_full().gap(8.0)
+                    card_pad(pal, 16.0)
+                        .w_full()
+                        .gap(8.0)
                         .child(text("برچسب‌ها").font(medium(12.5)).color(pal.text))
                         .child(
                             text(book.tags.clone())
@@ -936,21 +1345,21 @@ pub fn bookmarks_view(s: &State, pal: &Palette) -> El {
         let id = book.route_key();
         let saved_for_mark = bookmark.clone();
         g = g.child(
-            col().w_full().min_w(0.0).gap(6.0)
+            col()
+                .w_full()
+                .min_w(0.0)
+                .gap(6.0)
                 .child(book_card(s, &book, pal))
-                .child(
-                    row().w_full().justify_end().gap(6.0)
-                        .child(small_button(
-                            format!("bookmark-remove-{}", bookmark.id),
-                            "حذف از نشان‌شده‌ها",
-                            pal,
-                            move |st: &mut State| {
-                                st.prefs.bookmarks.retain(|b| b.id != saved_for_mark.id);
-                                crate::core::storage::save_preferences(&st.prefs);
-                                st.notify("از نشان‌شده‌ها حذف شد");
-                            },
-                        )),
-                ),
+                .child(row().w_full().justify_end().gap(6.0).child(small_button(
+                    format!("bookmark-remove-{}", bookmark.id),
+                    "حذف از نشان‌شده‌ها",
+                    pal,
+                    move |st: &mut State| {
+                        st.prefs.bookmarks.retain(|b| b.id != saved_for_mark.id);
+                        crate::core::storage::save_preferences(&st.prefs);
+                        st.notify("از نشان‌شده‌ها حذف شد");
+                    },
+                ))),
         );
         let _ = id;
     }
@@ -986,33 +1395,43 @@ pub fn for_you_view(s: &State, pal: &Palette) -> El {
         .on_edit(|st: &mut State| &mut st.for_you_input)
         .on_submit(|st: &mut State, _| st.start_for_you());
     page = page.child(
-        card_pad(pal, 18.0).w_full().gap(12.0).child(
-            row().w_full().gap(10.0).center_y()
-                .child(input)
-                .child(button_with_icon(
-                    "for-you-submit",
-                    "پیشنهاد بده",
-                    &icons::SPARKLE,
-                    pal,
-                    true,
-                    |st: &mut State| st.start_for_you(),
-                )),
-        ).child(
-            row().flex_wrap().gap(8.0).center_y()
-                .child(badge(ai_label, ai_color, pal))
-                .child(
-                    text(if ai_state.state == "ready" {
-                        "رتبه‌بندی با embedding مدل Xenova/paraphrase-multilingual-MiniLM-L12-v2"
-                            .to_string()
-                    } else {
-                        "تا آماده‌شدن مدل، نتایج جست‌وجوی ساده نمایش داده می‌شوند.".to_string()
-                    })
-                    .font(body(11.0))
-                    .color(pal.muted)
-                    .wrap()
-                    .grow(1.0),
-                ),
-        ),
+        card_pad(pal, 18.0)
+            .w_full()
+            .gap(12.0)
+            .child(
+                row()
+                    .w_full()
+                    .gap(10.0)
+                    .center_y()
+                    .child(input)
+                    .child(button_with_icon(
+                        "for-you-submit",
+                        "پیشنهاد بده",
+                        &icons::SPARKLE,
+                        pal,
+                        true,
+                        |st: &mut State| st.start_for_you(),
+                    )),
+            )
+            .child(
+                row()
+                    .flex_wrap()
+                    .gap(8.0)
+                    .center_y()
+                    .child(badge(ai_label, ai_color, pal))
+                    .child(
+                        text(if ai_state.state == "ready" {
+                            "رتبه‌بندی با embedding مدل Xenova/paraphrase-multilingual-MiniLM-L12-v2"
+                                .to_string()
+                        } else {
+                            "تا آماده‌شدن مدل، نتایج جست‌وجوی ساده نمایش داده می‌شوند.".to_string()
+                        })
+                        .font(body(11.0))
+                        .color(pal.muted)
+                        .wrap()
+                        .grow(1.0),
+                    ),
+            ),
     );
     if !s.for_you_query.is_empty() {
         page = page.child(
@@ -1064,29 +1483,37 @@ pub fn batch_view(s: &State, pal: &Palette) -> El {
         .radius(R_INNER)
         .fill(pal.surface2)
         .border(1.0, pal.border)
+        .hover_border(pal.border.mix(pal.brand, 0.45))
+        .focus_border(pal.brand)
+        .caret(pal.brand, pal.brand_soft)
         .color(pal.text)
         .on_edit(|st: &mut State| &mut st.batch_input);
     page = page.child(
-        card_pad(pal, 18.0).w_full().gap(12.0)
-            .child(input)
-            .child(
-                row().w_full().gap(8.0).center_y()
-                    .child(button_with_icon(
-                        "batch-run",
-                        if s.batch_running { "در حال اجرا…" } else { "شروع جست‌وجوی دسته‌ای" },
-                        &icons::LIST,
-                        pal,
-                        true,
-                        |st: &mut State| st.start_batch(),
-                    ))
-                    .child(
-                        text("هر خط یک عبارت؛ نتایج در پس‌زمینه دریافت می‌شوند.")
-                            .font(body(11.0))
-                            .color(pal.muted)
-                            .wrap()
-                            .grow(1.0),
-                    ),
-            ),
+        card_pad(pal, 18.0).w_full().gap(12.0).child(input).child(
+            row()
+                .w_full()
+                .gap(8.0)
+                .center_y()
+                .child(button_with_icon(
+                    "batch-run",
+                    if s.batch_running {
+                        "در حال اجرا…"
+                    } else {
+                        "شروع جست‌وجوی دسته‌ای"
+                    },
+                    &icons::LIST,
+                    pal,
+                    true,
+                    |st: &mut State| st.start_batch(),
+                ))
+                .child(
+                    text("هر خط یک عبارت؛ نتایج در پس‌زمینه دریافت می‌شوند.")
+                        .font(body(11.0))
+                        .color(pal.muted)
+                        .wrap()
+                        .grow(1.0),
+                ),
+        ),
     );
     if s.batch_rows.is_empty() && !s.batch_running {
         page = page.child(empty_box(
@@ -1097,8 +1524,14 @@ pub fn batch_view(s: &State, pal: &Palette) -> El {
     } else {
         let mut list = card_pad(pal, 8.0).w_full().gap(2.0);
         for (index, row_item) in s.batch_rows.iter().enumerate() {
-            let mut line = row().key(format!("batch-row-{index}")).w_full().gap(10.0).center_y()
-                .padding(10.0).radius(R_INNER).fill(pal.surface2)
+            let mut line = row()
+                .key(format!("batch-row-{index}"))
+                .w_full()
+                .gap(10.0)
+                .center_y()
+                .padding(10.0)
+                .radius(R_INNER)
+                .fill(pal.surface2)
                 .child(
                     text(row_item.query.clone())
                         .font(medium(12.0))
@@ -1117,7 +1550,11 @@ pub fn batch_view(s: &State, pal: &Palette) -> El {
             } else {
                 line = line.child(badge(
                     &format!("{} نتیجه", format_number(row_item.count as u64)),
-                    if row_item.found { pal.emerald } else { pal.muted },
+                    if row_item.found {
+                        pal.emerald
+                    } else {
+                        pal.muted
+                    },
                     pal,
                 ));
             }
@@ -1130,12 +1567,18 @@ pub fn batch_view(s: &State, pal: &Palette) -> El {
 
 pub fn status_view(s: &State, pal: &Palette) -> El {
     let mut page = col().w_full().gap(16.0);
-    let header = row().w_full().justify_between().center_y()
-        .child(page_title(
-            "وضعیت سامانه",
-            Some("بررسی زندهٔ آینه‌های لایبجن، وضعیت مدل‌های هوش مصنوعی و دانلود مدل‌ها"),
-            pal,
-        ).grow(1.0))
+    let header = row()
+        .w_full()
+        .justify_between()
+        .center_y()
+        .child(
+            page_title(
+                "وضعیت سامانه",
+                Some("بررسی زندهٔ آینه‌های لایبجن، وضعیت مدل‌های هوش مصنوعی و دانلود مدل‌ها"),
+                pal,
+            )
+            .grow(1.0),
+        )
         .child(button_with_icon(
             "status-refresh",
             "بررسی دوباره",
@@ -1158,22 +1601,31 @@ pub fn status_view(s: &State, pal: &Palette) -> El {
     ));
     if let Some(result) = probe {
         let reachable = result.reachable;
-        probe_card = probe_card.child(
-            row().flex_wrap().gap(8.0).center_y().child(badge(
-                if reachable { "بالادست در دسترس" } else { "بالادست پاسخ نداد" },
-                if reachable { pal.emerald } else { pal.rose },
-                pal,
-            )),
-        );
+        probe_card = probe_card.child(row().flex_wrap().gap(8.0).center_y().child(badge(
+            if reachable {
+                "بالادست در دسترس"
+            } else {
+                "بالادست پاسخ نداد"
+            },
+            if reachable { pal.emerald } else { pal.rose },
+            pal,
+        )));
         let mut attempts = col().w_full().gap(6.0);
         for attempt in &result.attempts {
             attempts = attempts.child(
-                row().w_full().gap(8.0).center_y()
+                row()
+                    .w_full()
+                    .gap(8.0)
+                    .center_y()
                     .padding(8.0)
                     .radius(R_INNER)
                     .fill(pal.surface2)
                     .child(badge(
-                        if attempt.ok { "پاسخ داد" } else { "پاسخ نداد" },
+                        if attempt.ok {
+                            "پاسخ داد"
+                        } else {
+                            "پاسخ نداد"
+                        },
                         if attempt.ok { pal.emerald } else { pal.rose },
                         pal,
                     ))
@@ -1198,14 +1650,25 @@ pub fn status_view(s: &State, pal: &Palette) -> El {
         probe_card = probe_card.child(attempts);
     } else if s.status.loading {
         probe_card = probe_card.child(
-            row().gap(8.0).center_y()
+            row()
+                .gap(8.0)
+                .center_y()
                 .child(text("…").font(display(22.0)).color(pal.brand))
-                .child(text("در حال آزمودن آینه‌ها…").font(body(12.0)).color(pal.muted)),
+                .child(
+                    text("در حال آزمودن آینه‌ها…")
+                        .font(body(12.0))
+                        .color(pal.muted),
+                ),
         );
     } else {
-        probe_card = probe_card.child(small_button("status-probe", "شروع بررسی", pal, |st: &mut State| {
-            st.refresh_probe();
-        }));
+        probe_card = probe_card.child(small_button(
+            "status-probe",
+            "شروع بررسی",
+            pal,
+            |st: &mut State| {
+                st.refresh_probe();
+            },
+        ));
     }
     page = page.child(probe_card);
 
@@ -1221,32 +1684,43 @@ pub fn status_view(s: &State, pal: &Palette) -> El {
     };
     let mut models_card = card_pad(pal, 18.0).w_full().gap(10.0);
     models_card = models_card.child(
-        row().w_full().flex_wrap().justify_between().center_y().gap(8.0)
-            .child(section_title(
-                "مدل‌های هوش مصنوعی (ترجمه و معنایی)",
-                Some("پس از نصب به‌صورت خودکار در پوشهٔ دادهٔ برنامه دانلود می‌شوند؛ فقط یک‌بار"),
-                pal,
-            ).grow(1.0))
+        row()
+            .w_full()
+            .flex_wrap()
+            .justify_between()
+            .center_y()
+            .gap(8.0)
+            .child(
+                section_title(
+                    "مدل‌های هوش مصنوعی (ترجمه و معنایی)",
+                    Some("پس از نصب به‌صورت خودکار در پوشهٔ دادهٔ برنامه دانلود می‌شوند؛ فقط یک‌بار"),
+                    pal,
+                )
+                .grow(1.0),
+            )
             .child(badge(state_label.0, state_label.1, pal)),
     );
     models_card = models_card.child(progress_bar(
         percent / 100.0,
-        if model.state == "error" { pal.rose } else { pal.brand },
+        if model.state == "error" {
+            pal.rose
+        } else {
+            pal.brand
+        },
         pal,
         8.0,
     ));
     let mut details = row().w_full().flex_wrap().justify_between().gap(8.0);
-    details = details
-        .child(
-            text(format!(
-                "{} از {} ({}٪)",
-                format_bytes(model.downloaded_bytes),
-                format_bytes(model.total_bytes),
-                format_number(percent.round() as u64)
-            ))
-            .font(medium(11.5))
-            .color(pal.text),
-        );
+    details = details.child(
+        text(format!(
+            "{} از {} ({}٪)",
+            format_bytes(model.downloaded_bytes),
+            format_bytes(model.total_bytes),
+            format_number(percent.round() as u64)
+        ))
+        .font(medium(11.5))
+        .color(pal.text),
+    );
     if model.state == "downloading" && model.speed_bps > 1024 {
         let mut speed = format!("{} در ثانیه", format_bytes(model.speed_bps));
         if let Some(eta) = model.eta_seconds {
@@ -1255,9 +1729,12 @@ pub fn status_view(s: &State, pal: &Palette) -> El {
         details = details.child(text(speed).font(medium(11.0)).color(pal.muted));
     } else if model.state == "ready" {
         details = details.child(
-            text(format!("{} فایل آماده", format_number(crate::core::models::MODEL_FILES.len() as u64)))
-                .font(medium(11.0))
-                .color(pal.muted),
+            text(format!(
+                "{} فایل آماده",
+                format_number(crate::core::models::MODEL_FILES.len() as u64)
+            ))
+            .font(medium(11.0))
+            .color(pal.muted),
         );
     }
     models_card = models_card.child(details);
@@ -1281,7 +1758,11 @@ pub fn status_view(s: &State, pal: &Palette) -> El {
         );
     }
     models_card = models_card.child(
-        row().w_full().flex_wrap().gap(8.0).center_y()
+        row()
+            .w_full()
+            .flex_wrap()
+            .gap(8.0)
+            .center_y()
             .child(
                 text(format!("مسیر کش: {}", model.cache_dir))
                     .font(crate::ui::theme::mono(10.0))
@@ -1290,9 +1771,14 @@ pub fn status_view(s: &State, pal: &Palette) -> El {
                     .grow(1.0)
                     .truncate(),
             )
-            .child(small_button("models-retry", "تلاش دوباره", pal, |st: &mut State| {
-                st.core.retry_models();
-            })),
+            .child(small_button(
+                "models-retry",
+                "تلاش دوباره",
+                pal,
+                |st: &mut State| {
+                    st.core.retry_models();
+                },
+            )),
     );
     page = page.child(models_card);
 
@@ -1309,7 +1795,7 @@ pub fn status_view(s: &State, pal: &Palette) -> El {
         row().w_full().flex_wrap().justify_between().center_y().gap(8.0)
             .child(section_title(
                 "موتور هوش مصنوعی محلی",
-                Some("Xenova/paraphrase-multilingual-MiniLM-L12-v2 برای embedding و Xenova/nllb-200-distilled-600M برای ترجمهٔ فارسی"),
+                Some("Xenova/paraphrase-multilingual-MiniLM-L12-v2 برای embedding (ONNX Runtime) و IRIS-Translate 1.0 برای ترجمهٔ انگلیسی→فارسی (CTranslate2)؛ زبان‌های دیگر با مدل محوری QuickMT در صورت نیاز"),
                 pal,
             ).grow(1.0))
             .child(badge(ai_label.0, ai_label.1, pal)),
@@ -1335,11 +1821,13 @@ pub fn status_view(s: &State, pal: &Palette) -> El {
         );
     }
     ai_card = ai_card.child(
-        text("همهٔ پردازش‌های هوش مصنوعی روی همین دستگاه و بدون ارسال متن کتاب‌ها به سرور انجام می‌شود.")
-            .font(body(11.0))
-            .color(pal.muted)
-            .wrap()
-            .w_full(),
+        text(
+            "همهٔ پردازش‌های هوش مصنوعی روی همین دستگاه و بدون ارسال متن کتاب‌ها به سرور انجام می‌شود.",
+        )
+        .font(body(11.0))
+        .color(pal.muted)
+        .wrap()
+        .w_full(),
     );
     page = page.child(ai_card);
 
@@ -1368,7 +1856,7 @@ pub fn about_view(pal: &Palette) -> El {
         ),
         (
             "هوش مصنوعی",
-            "مدل‌های embedding و ترجمه در اولین اجرا دانلود و در پوشهٔ دادهٔ برنامه کش می‌شوند. ترجمهٔ کامل توضیحات به‌صورت بخش‌به‌بخش و تدریجی نمایش داده می‌شود و متن اصلی همیشه بدون تغییر می‌ماند.",
+            "مدل‌های embedding و ترجمه در اولین اجرا (حدود ۳۶۹ مگابایت) دانلود و در پوشهٔ دادهٔ برنامه کش می‌شوند. ترجمهٔ انگلیسی با IRIS-Translate 1.0 (۲۴۹ مگابایت) روی CTranslate2 انجام می‌شود و برای زبان‌های دیگر مدل محوری QuickMT فقط هنگام نیاز دانلود می‌شود. ترجمهٔ کامل توضیحات بخش‌به‌بخش و تدریجی نمایش داده می‌شود و متن اصلی همیشه بدون تغییر می‌ماند.",
         ),
         (
             "حریم خصوصی",
@@ -1382,7 +1870,9 @@ pub fn about_view(pal: &Palette) -> El {
     let mut card_el = card_pad(pal, 22.0).w_full().gap(14.0);
     for (title, description) in items {
         card_el = card_el.child(
-            col().gap(4.0).w_full()
+            col()
+                .gap(4.0)
+                .w_full()
                 .child(text(title.to_string()).font(medium(13.0)).color(pal.text))
                 .child(
                     text(description.to_string())
@@ -1395,7 +1885,9 @@ pub fn about_view(pal: &Palette) -> El {
     }
     page = page.child(card_el);
     page = page.child(
-        card_pad(pal, 16.0).w_full().gap(6.0)
+        card_pad(pal, 16.0)
+            .w_full()
+            .gap(6.0)
             .child(
                 text(format!("نسخهٔ برنامه: {}", env!("CARGO_PKG_VERSION")))
                     .font(medium(12.0))

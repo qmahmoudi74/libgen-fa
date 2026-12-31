@@ -1,15 +1,16 @@
 use std::collections::HashMap;
-use std::sync::mpsc::{Receiver, Sender, TryRecvError};
 use std::sync::Arc;
+use std::sync::mpsc::{Receiver, Sender, TryRecvError};
 use std::time::{Duration, Instant};
 
 use rune::{AppSpec, Image, ImageCache, Latest, TextEdit, Tx, Waker};
 
+use crate::core::Core;
 use crate::core::ai::AiStatus;
 use crate::core::http::ProbeResult;
-use crate::core::storage::{load_preferences, save_preferences, Preferences, SavedBook};
+use crate::core::lang::{SourcePlan, resolve_source};
+use crate::core::storage::{Preferences, SavedBook, load_preferences, save_preferences};
 use crate::core::types::{Book, LatestBook, SearchQuery, SearchResult};
-use crate::core::Core;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Page {
@@ -45,6 +46,7 @@ pub enum TranslateState {
         done: usize,
         total: usize,
         text: String,
+        stage: String,
     },
     Ready {
         text: String,
@@ -54,6 +56,7 @@ pub enum TranslateState {
 }
 
 pub enum TranslateEvent {
+    Stage(String),
     Progress {
         done: usize,
         total: usize,
@@ -243,9 +246,8 @@ impl State {
         self.latest = LoadState::Loading;
         let core = Arc::clone(&self.core);
         let page = self.latest_page;
-        self.latest_loader.request(page, move |page| {
-            core.latest(page, 24)
-        });
+        self.latest_loader
+            .request(page, move |page| core.latest(page, 24));
     }
 
     pub fn run_search(&mut self, query: Option<SearchQuery>) {
@@ -261,13 +263,14 @@ impl State {
                 q
             }
             None => {
-                let year_text = crate::core::format::to_latin_digits(
-                    self.filter_year.text.trim(),
-                );
+                let year_text = crate::core::format::to_latin_digits(self.filter_year.text.trim());
                 let author = self.filter_author.text.trim().replace('"', "");
                 let publisher = self.filter_publisher.text.trim().replace('"', "");
                 let year = if year_text.len() == 4
-                    && year_text.parse::<u32>().map(|y| (1950..=2100).contains(&y)).unwrap_or(false)
+                    && year_text
+                        .parse::<u32>()
+                        .map(|y| (1950..=2100).contains(&y))
+                        .unwrap_or(false)
                 {
                     year_text
                 } else {
@@ -289,7 +292,11 @@ impl State {
                     } else {
                         String::new()
                     },
-                    author: if author.chars().count() >= 2 { author } else { String::new() },
+                    author: if author.chars().count() >= 2 {
+                        author
+                    } else {
+                        String::new()
+                    },
                     publisher: if publisher.chars().count() >= 2 {
                         publisher
                     } else {
@@ -310,7 +317,8 @@ impl State {
         self.search_loaded_query = q.req.clone();
         self.search = LoadState::Loading;
         let core = Arc::clone(&self.core);
-        self.search_loader.request(q, move |query| core.search(query));
+        self.search_loader
+            .request(q, move |query| core.search(query));
     }
 
     pub fn change_search_page(&mut self, delta: i32) {
@@ -329,9 +337,17 @@ impl State {
             curtab: self.search_tab.clone(),
             page: next,
             lang: self.filter_lang.clone(),
-            ext: if self.search_tab == "f" { self.filter_ext.clone() } else { String::new() },
+            ext: if self.search_tab == "f" {
+                self.filter_ext.clone()
+            } else {
+                String::new()
+            },
             year,
-            fsize: if self.search_tab == "f" { self.filter_fsize.clone() } else { String::new() },
+            fsize: if self.search_tab == "f" {
+                self.filter_fsize.clone()
+            } else {
+                String::new()
+            },
             author,
             publisher,
             gmode: false,
@@ -340,7 +356,8 @@ impl State {
         };
         self.search = LoadState::Loading;
         let core = Arc::clone(&self.core);
-        self.search_loader.request(query, move |query| core.search(query));
+        self.search_loader
+            .request(query, move |query| core.search(query));
     }
 
     pub fn open_detail(&mut self, id: String) {
@@ -382,31 +399,67 @@ impl State {
             return;
         }
         let description = book.description.trim().to_string();
+        let language = book.language.clone();
         if description.is_empty() {
             self.detail.translation = TranslateState::Skipped;
             return;
         }
-        if looks_persian(&description) {
+        let source = resolve_source(&description, &language);
+        if matches!(source, SourcePlan::Persian) {
             self.detail.translation = TranslateState::Skipped;
             return;
         }
         self.detail.translation_started_for = book.id.clone();
+        if let SourcePlan::Unsupported(name) = source {
+            self.detail.translation = TranslateState::Error(format!(
+                "ترجمهٔ خودکار برای زبان «{name}» هنوز پشتیبانی نمی‌شود؛ متن اصلی در پایین در دسترس است."
+            ));
+            return;
+        }
         self.detail.translation = TranslateState::Loading {
             done: 0,
             total: 0,
             text: String::new(),
+            stage: String::new(),
         };
-        let ai = Arc::clone(&self.core.ai);
+        let core = Arc::clone(&self.core);
+        let pivot_spec = source.pivot_spec().copied();
         let (tx, rx): (Sender<TranslateEvent>, Receiver<TranslateEvent>) =
             std::sync::mpsc::channel();
         self.translate_rx = Some(rx);
         std::thread::Builder::new()
             .name("translate-book".into())
             .spawn(move || {
+                if let Some(spec) = pivot_spec {
+                    if !crate::core::models::ModelManager::pivot_ready(&spec) {
+                        let stage_tx = tx.clone();
+                        let mut last_percent = u32::MAX;
+                        let result = core.models.ensure_pivot(&spec, |downloaded, total| {
+                            let percent = if total > 0 {
+                                ((downloaded as f64 / total as f64) * 100.0) as u32
+                            } else {
+                                0
+                            };
+                            if percent != last_percent {
+                                last_percent = percent;
+                                let _ = stage_tx.send(TranslateEvent::Stage(format!(
+                                    "در حال دریافت مدل زبان {} · {}٪",
+                                    spec.name_fa, percent
+                                )));
+                            }
+                        });
+                        if let Err(error) = result {
+                            let _ = tx.send(TranslateEvent::Error(error));
+                            return;
+                        }
+                    }
+                }
                 let progress_tx = tx.clone();
-                let result = ai.translate(&description, move |done, total, text| {
-                    let _ = progress_tx.send(TranslateEvent::Progress { done, total, text });
-                });
+                let result = core
+                    .ai
+                    .translate(&description, source, move |done, total, text| {
+                        let _ = progress_tx.send(TranslateEvent::Progress { done, total, text });
+                    });
                 match result {
                     Ok(text) => {
                         let _ = tx.send(TranslateEvent::Done(text));
@@ -428,9 +481,8 @@ impl State {
         self.for_you_query = seed.clone();
         self.for_you = LoadState::Loading;
         let core = Arc::clone(&self.core);
-        self.for_you_loader.request(seed.clone(), move |seed| {
-            recommend(&core, &seed)
-        });
+        self.for_you_loader
+            .request(seed.clone(), move |seed| recommend(&core, &seed));
     }
 
     pub fn start_batch(&mut self) {
@@ -483,9 +535,8 @@ impl State {
         }
         self.status.loading = true;
         let http = Arc::clone(&self.core.http);
-        self.probe_loader.request(true, move |refresh| {
-            Ok(http.probe(refresh))
-        });
+        self.probe_loader
+            .request(true, move |refresh| Ok(http.probe(refresh)));
     }
 
     pub fn model_status(&self) -> crate::core::types::ModelProgress {
@@ -495,25 +546,6 @@ impl State {
     pub fn ai_status(&self) -> AiStatus {
         self.core.ai_status()
     }
-}
-
-fn looks_persian(text: &str) -> bool {
-    let chars: Vec<char> = text.chars().filter(|c| c.is_alphabetic()).take(200).collect();
-    if chars.is_empty() {
-        return false;
-    }
-    let persian = chars
-        .iter()
-        .filter(|c| {
-            let ch = **c;
-            ('\u{0600}'..='\u{06FF}').contains(&ch) || ch == '\u{200c}'
-        })
-        .count();
-    let persian_specific = text
-        .chars()
-        .filter(|c| matches!(c, 'پ' | 'چ' | 'ژ' | 'گ' | 'ک' | 'ی' | 'ة' | 'ۀ' | 'ؤ' | 'إ' | 'أ'))
-        .count();
-    persian * 2 > chars.len() && persian_specific > 0
 }
 
 fn recommend(core: &Arc<Core>, seed: &str) -> Result<Vec<Book>, String> {
@@ -661,7 +693,11 @@ pub fn poll(state: &mut State, _now: f64, tx: &mut Tx) -> bool {
         update.state,
         update.downloaded / 64 / 1024,
         update.total / 1024,
-        update.info.as_ref().map(|i| i.version.as_str()).unwrap_or(""),
+        update
+            .info
+            .as_ref()
+            .map(|i| i.version.as_str())
+            .unwrap_or(""),
         update.error.as_deref().unwrap_or("")
     );
     if update_sig != state.last_update_sig {
@@ -753,8 +789,22 @@ pub fn poll(state: &mut State, _now: f64, tx: &mut Tx) -> bool {
         let mut disconnected = false;
         loop {
             match rx.try_recv() {
+                Ok(TranslateEvent::Stage(stage)) => {
+                    state.detail.translation = TranslateState::Loading {
+                        done: 0,
+                        total: 0,
+                        text: String::new(),
+                        stage,
+                    };
+                    changed = true;
+                }
                 Ok(TranslateEvent::Progress { done, total, text }) => {
-                    state.detail.translation = TranslateState::Loading { done, total, text };
+                    state.detail.translation = TranslateState::Loading {
+                        done,
+                        total,
+                        text,
+                        stage: String::new(),
+                    };
                     changed = true;
                 }
                 Ok(TranslateEvent::Done(text)) => {
@@ -840,7 +890,7 @@ pub fn run() {
     );
     spec.min_size = Some((980.0, 640.0));
     spec.fonts = crate::ui::theme::FONTS;
-    spec.families = ("Vazirmatn", "monospace");
+    spec.families = ("Dastkhat", "Dastkhat");
     spec.setup = Some(setup);
     spec.poll = Some(poll);
     spec.scenes = &[
@@ -878,17 +928,21 @@ pub fn run() {
         }),
         ("for-you-run", |s: &mut State| {
             s.page = Page::ForYou;
-            s.for_you_input.replace_text("artificial intelligence and machine learning");
+            s.for_you_input
+                .replace_text("artificial intelligence and machine learning");
         }),
         ("batch-run", |s: &mut State| {
             s.page = Page::Batch;
-            s.batch_input.replace_text("python\nmachine learning\nthe great gatsby");
+            s.batch_input
+                .replace_text("python\nmachine learning\nthe great gatsby");
         }),
         ("bookmarks-seeded", |s: &mut State| {
             s.page = Page::Bookmarks;
             s.prefs.bookmarks.push(SavedBook {
                 id: "104838884".into(),
-                title: "Python Essentials 1: The Official OpenEDG Python Institute beginners course".into(),
+                title:
+                    "Python Essentials 1: The Official OpenEDG Python Institute beginners course"
+                        .into(),
                 authors: "The OpenEDG Python Institute".into(),
                 year: "2022".into(),
                 extension: "epub".into(),

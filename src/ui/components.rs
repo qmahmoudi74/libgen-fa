@@ -187,11 +187,16 @@ pub fn badge(label: &str, color: Color, pal: &Palette) -> El {
 pub fn field(edit: &TextEdit, pal: &Palette) -> El {
     text_input(edit, body(13.0))
         .placeholder_font(body(12.5))
+        .single_line()
+        .align_y(Align::Center)
         .h(40.0)
         .px(14.0)
         .radius(R_PILL)
         .fill(pal.surface2)
         .border(1.0, pal.border)
+        .hover_border(pal.border.mix(pal.brand, 0.45))
+        .focus_border(pal.brand)
+        .caret(pal.brand, pal.brand_soft)
         .color(pal.text)
         .placeholder("", pal.muted)
 }

@@ -41,6 +41,7 @@ impl AiEngine {
     pub fn translate(
         &self,
         _text: &str,
+        _source: crate::core::lang::SourcePlan,
         _on_progress: impl FnMut(usize, usize, String),
     ) -> Result<String, String> {
         Err(unsupported_message())

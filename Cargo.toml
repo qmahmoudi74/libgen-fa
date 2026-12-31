@@ -21,6 +21,7 @@ hot = ["rune/hot"]
 rune = { git = "https://github.com/anomalyco/rune", rev = "8bbc8790357c542f8281bc91a1e411b0f4bb4432", features = ["woff2"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+anyhow = "1"
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
 scraper = "0.29"
 regex = "1"
@@ -28,6 +29,10 @@ url = "2"
 [target.'cfg(not(all(target_os = "macos", target_arch = "x86_64")))'.dependencies]
 ort = "2.0.0-rc.15"
 tokenizers = { version = "1.0.1", default-features = false, features = ["unigram", "bpe", "normalizers", "convert", "unicode-scripts", "regex"] }
+ct2rs = { version = "0.12", default-features = false, features = ["ruy"] }
+
+[target.'cfg(all(target_os = "macos", target_arch = "aarch64"))'.dependencies]
+ct2rs = { version = "0.12", default-features = false, features = ["ruy", "accelerate"] }
 
 [target.'cfg(windows)'.dependencies]
 rune-update = { git = "https://github.com/anomalyco/rune", rev = "8bbc8790357c542f8281bc91a1e411b0f4bb4432", default-features = false, features = ["win-install"] }
@@ -40,3 +45,8 @@ incremental = true
 [profile.release]
 opt-level = 3
 strip = true
+
+# ct2rs-sys 0.12.0 با یک تغییر کوچک در نحوهٔ لینک CRT ویندوز (/MD به‌جای /MT)
+# تا CTranslate2 در کنار ONNX Runtime قابل لینک باشد.
+[patch.crates-io]
+ct2rs-sys = { git = "https://github.com/qmahmoudi74/libgen-fa-ct2rs-sys", rev = "9e16d927d9af892732d5cf83be50eaac09e9009e" }

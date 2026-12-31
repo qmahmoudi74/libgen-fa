@@ -2,8 +2,12 @@ pub mod ai;
 pub mod covers;
 pub mod format;
 pub mod http;
+pub mod lang;
 pub mod libgen;
 pub mod models;
+pub mod pivots;
+#[cfg(not(all(target_os = "macos", target_arch = "x86_64")))]
+pub mod spm;
 pub mod storage;
 pub mod types;
 pub mod update;
