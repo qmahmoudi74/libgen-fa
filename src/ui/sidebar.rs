@@ -4,7 +4,7 @@ use crate::app::{LoadState, Page, State};
 use crate::core::format::{format_bytes, format_number};
 use crate::ui::components::progress_bar;
 use crate::ui::icons;
-use crate::ui::theme::{Palette, SIDEBAR_W, body, display, medium, mono};
+use crate::ui::theme::{Palette, SIDEBAR_W, TOPBAR_H, body, display, medium, mono};
 
 struct NavItem {
     page: Page,
@@ -378,6 +378,45 @@ pub fn sidebar(s: &State, pal: &Palette) -> El {
         .fill(pal.sidebar)
         .border_sides([0.0, 0.0, 0.0, 1.0], pal.border)
         .gap(0.0)
+        .child(
+            row()
+                .key("sidebar-head")
+                .w_full()
+                .h(TOPBAR_H)
+                .px(12.0)
+                .gap(8.0)
+                .center_y()
+                .justify_between()
+                .border_sides([0.0, 0.0, 1.0, 0.0], pal.border)
+                .child(
+                    text("پیمایش")
+                        .font(medium(10.0))
+                        .color(pal.muted),
+                )
+                .child(
+                    el()
+                        .key("sidebar-collapse")
+                        .role("button")
+                        .label("جمع‌کردن نوار کناری")
+                        .help("جمع‌کردن نوار کناری")
+                        .focusable(true)
+                        .h(28.0)
+                        .px(7.0)
+                        .center()
+                        .gap(5.0)
+                        .fill(Color::TRANSPARENT)
+                        .hover_fill(pal.surface2.mix(pal.sidebar, 0.35))
+                        .press_scale(0.97)
+                        .focus_ring(2.0, 2.0, pal.brand)
+                        .on_press(|st: &mut State| st.toggle_sidebar())
+                        .child(icon(&icons::SIDEBAR_PANEL, 15.0).color(pal.muted))
+                        .child(
+                            text("جمع‌کردن")
+                                .font(medium(10.5))
+                                .color(pal.muted.mix(pal.text, 0.25)),
+                        ),
+                ),
+        )
         .child(
             col()
                 .key("nav-scroll")

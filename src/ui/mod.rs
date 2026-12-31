@@ -166,12 +166,52 @@ fn download_indicator(s: &State, pal: &Palette) -> El {
 }
 
 fn topbar(s: &State, pal: &Palette) -> El {
-    let toggle_icon = if s.sidebar_open {
-        &icons::PANEL_CLOSE
-    } else {
-        &icons::PANEL_OPEN
-    };
     let theme_icon = if s.dark { &icons::SUN } else { &icons::MOON };
+    let mut actions = row()
+        .key("topbar-actions")
+        .gap(4.0)
+        .center_y()
+        .child(icon_button(
+            "topbar-theme",
+            if s.dark { "حالت روشن" } else { "حالت تیره" },
+            theme_icon,
+            pal,
+            false,
+            |st: &mut State| {
+                st.dark = !st.dark;
+                st.prefs.dark = st.dark;
+                crate::core::storage::save_preferences(&st.prefs);
+            },
+        ));
+    // وقتی سایدبار بسته است، دکمهٔ بازکردن در کنار سایر ابزارهای نوار بالا (سمت چپ) می‌نشیند،
+    // نه کنار عنوان صفحه؛ بنابراین شبیه دکمهٔ بازگشت دیده نمی‌شود.
+    if !s.sidebar_open {
+        actions = actions.child(
+            el()
+                .key("sidebar-open")
+                .role("button")
+                .label("بازکردن نوار کناری")
+                .help("بازکردن نوار کناری")
+                .focusable(true)
+                .h(CTRL_MD)
+                .px(8.0)
+                .center()
+                .gap(5.0)
+                .radius(R_INNER)
+                .fill(pal.surface2)
+                .border(1.0, pal.control)
+                .hover_fill(pal.surface2.mix(pal.brand, 0.08))
+                .press_scale(0.97)
+                .focus_ring(2.0, 2.0, pal.brand)
+                .on_press(|st: &mut State| st.toggle_sidebar())
+                .child(icon(&icons::SIDEBAR_PANEL, 15.0).color(pal.text))
+                .child(
+                    text("نوار کناری")
+                        .font(medium(10.5))
+                        .color(pal.text),
+                ),
+        );
+    }
     row()
         .key("topbar")
         .w_full()
@@ -181,18 +221,6 @@ fn topbar(s: &State, pal: &Palette) -> El {
         .center_y()
         .fill(pal.bg)
         .border_sides([0.0, 0.0, 1.0, 0.0], pal.border)
-        .child(icon_button(
-            "sidebar-toggle",
-            if s.sidebar_open {
-                "بستن نوار کناری"
-            } else {
-                "بازکردن نوار کناری"
-            },
-            toggle_icon,
-            pal,
-            false,
-            |st: &mut State| st.toggle_sidebar(),
-        ))
         .child(
             col()
                 .gap(0.0)
@@ -206,18 +234,7 @@ fn topbar(s: &State, pal: &Palette) -> El {
                 ),
         )
         .child(download_indicator(s, pal))
-        .child(icon_button(
-            "topbar-theme",
-            if s.dark { "حالت روشن" } else { "حالت تیره" },
-            theme_icon,
-            pal,
-            false,
-            |st: &mut State| {
-                st.dark = !st.dark;
-                st.prefs.dark = st.dark;
-                crate::core::storage::save_preferences(&st.prefs);
-            },
-        ))
+        .child(actions)
 }
 
 fn toast_banner(s: &State, pal: &Palette) -> El {
