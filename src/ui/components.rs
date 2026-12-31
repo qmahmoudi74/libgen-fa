@@ -1,12 +1,16 @@
 use rune::{
-    Align, Color, Direction, El, Icon, SurfaceFit, TextEdit, col, el, icon, row, text,
-    text_input,
+    Align, Beat, Color, Direction, Easing, El, Icon, LoopSpec, Sequence, SurfaceFit, TextEdit,
+    col, el, icon, row, text, text_input,
 };
 
 use crate::app::State;
-use crate::core::format::format_number;
+use crate::core::format::{display_size, format_number};
 use crate::core::types::Book;
-use crate::ui::theme::{Palette, R_CARD, R_INNER, R_PILL, body, bold, display, medium};
+use crate::ui::icons;
+use crate::ui::theme::{
+    COVER_ASPECT, CTRL_MD, CTRL_SM, GRID_MIN, Palette, R_CARD, R_INNER, R_PILL, SPACE_1, SPACE_2,
+    body, bold, display, medium, mono,
+};
 
 pub fn card(pal: &Palette) -> El {
     col()
@@ -20,18 +24,28 @@ pub fn card_pad(pal: &Palette, pad: f32) -> El {
     card(pal).padding(pad)
 }
 
+/// سطح پیوسته و بدون فاصله؛ بخش‌ها داخل آن با خطوط ۱ پیکسلی از هم جدا می‌شوند.
+pub fn sheet(pal: &Palette) -> El {
+    col()
+        .w_full()
+        .min_w(0.0)
+        .fill(pal.surface)
+        .border(1.0, pal.border)
+        .radius(R_CARD)
+}
+
 pub fn section_title(title: &str, subtitle: Option<&str>, pal: &Palette) -> El {
-    let mut column = col().gap(4.0).w_full();
+    let mut column = col().gap(2.0).w_full();
     column = column.child(
         text(title.to_string())
-            .font(bold(16.0))
+            .font(bold(14.0))
             .color(pal.text)
             .align(Align::Start),
     );
     if let Some(subtitle) = subtitle {
         column = column.child(
             text(subtitle.to_string())
-                .font(body(12.0))
+                .font(body(11.0))
                 .color(pal.muted)
                 .wrap()
                 .align(Align::Start)
@@ -52,71 +66,66 @@ pub fn button(
     primary: bool,
     on_press: impl Fn(&mut State) + 'static,
 ) -> El {
+    button_inner(key.into(), label, None, pal, primary, on_press)
+}
+
+pub fn button_with_icon(
+    key: impl Into<String>,
+    label: &str,
+    glyph: &'static Icon,
+    pal: &Palette,
+    primary: bool,
+    on_press: impl Fn(&mut State) + 'static,
+) -> El {
+    button_inner(key.into(), label, Some(glyph), pal, primary, on_press)
+}
+
+fn button_inner(
+    key: String,
+    label: &str,
+    glyph: Option<&'static Icon>,
+    pal: &Palette,
+    primary: bool,
+    on_press: impl Fn(&mut State) + 'static,
+) -> El {
     let (fill, hover, press, color, border) = if primary {
         (
             pal.brand,
-            pal.brand.mix(Color::WHITE, 0.12),
-            pal.brand.mix(Color::BLACK, 0.12),
+            pal.brand.mix(Color::WHITE, 0.10),
+            pal.brand.mix(Color::BLACK, 0.14),
             pal.on_brand,
             pal.brand,
         )
     } else {
         (
             pal.surface2,
-            pal.surface2.mix(pal.brand, 0.10),
-            pal.surface2.mix(Color::BLACK, 0.10),
+            pal.surface2.mix(pal.brand, 0.08),
+            pal.surface2.mix(pal.text, 0.06),
             pal.text,
-            pal.border,
+            pal.control,
         )
     };
-    el()
-        .key(key.into())
+    let mut element = el()
+        .key(key)
         .role("button")
         .label(label)
         .focusable(true)
-        .h(38.0)
-        .px(16.0)
+        .h(CTRL_MD)
+        .px(11.0)
         .center()
+        .gap(6.0)
         .radius(R_PILL)
         .fill(fill)
         .border(1.0, border)
         .hover_fill(hover)
         .press_fill(press)
-        .press_scale(0.97)
-        .on_press(on_press)
-        .child(text(label.to_string()).font(medium(12.5)).color(color))
-}
-
-pub fn button_with_icon(
-    key: impl Into<String>,
-    label: &str,
-    icon: &'static Icon,
-    pal: &Palette,
-    primary: bool,
-    on_press: impl Fn(&mut State) + 'static,
-) -> El {
-    let (fill, hover, color, border) = if primary {
-        (pal.brand, pal.brand.mix(Color::WHITE, 0.12), pal.on_brand, pal.brand)
-    } else {
-        (pal.surface2, pal.surface2.mix(pal.brand, 0.10), pal.text, pal.border)
-    };
-    el()
-        .key(key.into())
-        .role("button")
-        .label(label)
-        .focusable(true)
-        .h(38.0)
-        .px(14.0)
-        .center()
-        .gap(7.0)
-        .radius(R_PILL)
-        .fill(fill)
-        .border(1.0, border)
-        .hover_fill(hover)
-        .press_scale(0.97)
-        .on_press(on_press)
-        .child(icon_el(icon, 15.0, color))
-        .child(text(label.to_string()).font(medium(12.5)).color(color))
+        .press_scale(0.98)
+        .focus_ring(2.0, 2.0, pal.brand)
+        .on_press(on_press);
+    if let Some(glyph) = glyph {
+        element = element.child(icon(glyph, 14.0).color(color));
+    }
+    element.child(text(label.to_string()).font(medium(11.5)).color(color))
 }
 
 pub fn small_button(
@@ -130,16 +139,105 @@ pub fn small_button(
         .role("button")
         .label(label)
         .focusable(true)
-        .h(32.0)
-        .px(12.0)
+        .h(CTRL_SM)
+        .px(9.0)
         .center()
         .radius(R_PILL)
         .fill(pal.surface2)
-        .border(1.0, pal.border)
-        .hover_fill(pal.brand_soft)
-        .press_scale(0.97)
+        .border(1.0, pal.control)
+        .hover_fill(pal.surface2.mix(pal.brand, 0.08))
+        .press_scale(0.98)
+        .focus_ring(2.0, 2.0, pal.brand)
         .on_press(on_press)
-        .child(text(label.to_string()).font(medium(11.5)).color(pal.text))
+        .child(text(label.to_string()).font(medium(10.5)).color(pal.text))
+}
+
+/// دکمهٔ شبح‌مانند و بی‌حاشیه برای اکشن‌های ناوبری مثل «بازگشت»؛ شبیه چیپ نیست.
+pub fn ghost_button(
+    key: impl Into<String>,
+    label: &str,
+    glyph: &'static Icon,
+    pal: &Palette,
+    on_press: impl Fn(&mut State) + 'static,
+) -> El {
+    el()
+        .key(key.into())
+        .role("button")
+        .label(label)
+        .focusable(true)
+        .h(CTRL_SM)
+        .px(6.0)
+        .center()
+        .gap(4.0)
+        .radius(R_INNER)
+        .fill(Color::TRANSPARENT)
+        .hover_fill(pal.surface2.mix(pal.surface, 0.25))
+        .press_scale(0.97)
+        .focus_ring(2.0, 2.0, pal.brand)
+        .on_press(on_press)
+        .child(icon(glyph, 14.0).color(pal.muted))
+        .child(
+            text(label.to_string())
+                .font(medium(11.0))
+                .color(pal.text.mix(pal.muted, 0.12)),
+        )
+}
+
+/// پیوند متنی با آیکون در انتها (سمت چپ در چیدمان راست‌به‌چپ)؛ برای «همهٔ تازه‌ها» و لینک‌های مشابه.
+pub fn link_button(
+    key: impl Into<String>,
+    label: &str,
+    glyph: &'static Icon,
+    pal: &Palette,
+    on_press: impl Fn(&mut State) + 'static,
+) -> El {
+    el()
+        .key(key.into())
+        .role("button")
+        .label(label)
+        .focusable(true)
+        .h(CTRL_SM)
+        .px(6.0)
+        .center()
+        .gap(4.0)
+        .radius(R_INNER)
+        .fill(Color::TRANSPARENT)
+        .hover_fill(pal.surface2.mix(pal.surface, 0.25))
+        .press_scale(0.97)
+        .focus_ring(2.0, 2.0, pal.brand)
+        .on_press(on_press)
+        .child(text(label.to_string()).font(medium(11.0)).color(pal.brand))
+        .child(icon(glyph, 14.0).color(pal.brand))
+}
+
+/// دکمهٔ مربعی آیکونی؛ برای اکشن‌های فشرده در نوار ابزار و هدر.
+pub fn icon_button(
+    key: impl Into<String>,
+    label: &str,
+    glyph: &'static Icon,
+    pal: &Palette,
+    active: bool,
+    on_press: impl Fn(&mut State) + 'static,
+) -> El {
+    el()
+        .key(key.into())
+        .role("button")
+        .label(label)
+        .focusable(true)
+        .size(CTRL_MD, CTRL_MD)
+        .center()
+        .radius(R_INNER)
+        .fill(if active { pal.brand_soft } else { pal.surface2 })
+        .border(1.0, if active { pal.brand } else { pal.control })
+        .hover_fill(if active {
+            pal.brand_soft.mix(pal.brand, 0.10)
+        } else {
+            pal.surface2.mix(pal.brand, 0.08)
+        })
+        .press_scale(0.96)
+        .focus_ring(2.0, 2.0, pal.brand)
+        .on_press(on_press)
+        .child(icon(glyph, 15.0).color(if active { pal.brand } else { pal.text }))
 }
 
 pub fn chip(
@@ -154,47 +252,80 @@ pub fn chip(
         .role("button")
         .label(label)
         .focusable(true)
-        .h(32.0)
-        .px(12.0)
+        .h(28.0)
+        .px(9.0)
         .center()
         .radius(R_PILL)
-        .fill(if active { pal.brand_soft } else { pal.surface2 })
-        .border(1.0, if active { pal.brand } else { pal.border })
+        .fill(if active { pal.brand_soft } else { Color::TRANSPARENT })
+        .border(1.0, if active { pal.brand } else { Color::TRANSPARENT })
         .hover_fill(if active {
-            pal.brand_soft.mix(pal.brand, 0.12)
+            pal.brand_soft.mix(pal.brand, 0.10)
         } else {
-            pal.surface2.mix(pal.brand, 0.08)
+            pal.surface2
         })
         .press_scale(0.97)
+        .focus_ring(2.0, 2.0, pal.brand)
         .on_press(on_press)
         .child(
             text(label.to_string())
-                .font(medium(11.5))
-                .color(if active { pal.brand } else { pal.text }),
+                .font(if active { medium(10.5) } else { body(10.5) })
+                .color(if active { pal.brand } else { pal.muted.mix(pal.text, 0.35) }),
         )
 }
 
 pub fn badge(label: &str, color: Color, pal: &Palette) -> El {
     el()
-        .h(24.0)
-        .px(9.0)
+        .h(19.0)
+        .px(6.0)
         .center()
         .radius(R_PILL)
-        .fill(color.mix(pal.surface, 0.84))
-        .child(text(label.to_string()).font(medium(10.5)).color(color))
+        .fill(color.mix(pal.surface, 0.88))
+        .border(1.0, color.mix(pal.border, 0.55))
+        .child(
+            text(label.to_string())
+                .font(medium(9.0))
+                .color(color)
+                .dir(if label.chars().all(|c| c.is_ascii()) {
+                    Direction::Ltr
+                } else {
+                    Direction::Auto
+                }),
+        )
+}
+
+/// برچسب فراداده‌ای کتاب؛ خنثی و کم‌سر‌و‌صدا مثل برچسب‌های یک کاتالوگ چاپی.
+/// رنگ فقط برای وضعیت‌ها و اکشن‌ها نگه داشته می‌شود تا جلدها و دکمهٔ اصلی برجسته بمانند.
+pub fn meta_tag(label: &str, pal: &Palette) -> El {
+    el()
+        .h(18.0)
+        .px(5.0)
+        .center()
+        .radius(R_PILL)
+        .fill(pal.surface2.mix(pal.surface, 0.55))
+        .border(1.0, pal.border.mix(pal.surface, 0.25))
+        .child(
+            text(label.to_string())
+                .font(mono(8.5))
+                .color(pal.muted.mix(pal.text, 0.18))
+                .dir(if label.chars().all(|c| c.is_ascii()) {
+                    Direction::Ltr
+                } else {
+                    Direction::Auto
+                }),
+        )
 }
 
 pub fn field(edit: &TextEdit, pal: &Palette) -> El {
-    text_input(edit, body(13.0))
-        .placeholder_font(body(12.5))
+    text_input(edit, body(12.0))
+        .placeholder_font(body(11.5))
         .single_line()
         .align_y(Align::Center)
-        .h(40.0)
-        .px(14.0)
+        .h(34.0)
+        .px(10.0)
         .radius(R_PILL)
-        .fill(pal.surface2)
-        .border(1.0, pal.border)
-        .hover_border(pal.border.mix(pal.brand, 0.45))
+        .fill(pal.surface)
+        .border(1.0, pal.control)
+        .hover_border(pal.text)
         .focus_border(pal.brand)
         .caret(pal.brand, pal.brand_soft)
         .color(pal.text)
@@ -222,17 +353,17 @@ pub fn progress_bar(fraction: f32, color: Color, pal: &Palette, height: f32) -> 
 }
 
 pub fn page_title(title: &str, subtitle: Option<&str>, pal: &Palette) -> El {
-    let mut col = col().gap(4.0).w_full();
+    let mut col = col().gap(2.0).w_full();
     col = col.child(
         text(title.to_string())
-            .font(display(31.0))
+            .font(display(23.0))
             .color(pal.text)
             .align(Align::Start),
     );
     if let Some(subtitle) = subtitle {
         col = col.child(
             text(subtitle.to_string())
-                .font(body(13.0))
+                .font(body(11.5))
                 .color(pal.muted)
                 .wrap()
                 .align(Align::Start)
@@ -242,8 +373,155 @@ pub fn page_title(title: &str, subtitle: Option<&str>, pal: &Palette) -> El {
     col
 }
 
-/// جلد کتاب: تا زمانی که تصویر واقعی آماده نشده، جایگزین رنگی با حرف اول عنوان
-/// نمایش داده می‌شود؛ پس از آماده‌شدن، دیگر هرگز به جایگزین برنمی‌گردد.
+fn cover_scheme(seed: &str, pal: &Palette) -> (Color, Color) {
+    let hash: u32 = seed.bytes().fold(17_u32, |acc, b| acc.wrapping_mul(31).wrapping_add(b as u32));
+    match hash % 4 {
+        0 => (pal.brand, pal.violet),
+        1 => (pal.emerald, pal.brand),
+        2 => (pal.violet, pal.gold),
+        _ => (pal.brand, pal.emerald),
+    }
+}
+
+/// هنر جلد: در حالت بارگذاری یک اسکلت بلورشده با درخشش متحرک است و در حالت
+/// جایگزین، یک جلد تمام‌قد طراحي‌شده (بدون «حرف اول» بزرگ).
+pub fn cover_art(key: &str, seed: &str, pal: &Palette, title: &str, loading: bool) -> El {
+    let (c1, c2) = cover_scheme(seed, pal);
+    let (top, bottom) = if loading {
+        let base_mix = if pal.dark { 0.68 } else { 0.80 };
+        (
+            c1.mix(pal.surface, base_mix),
+            c2.mix(pal.surface, (base_mix + 0.08).min(0.92)),
+        )
+    } else if pal.dark {
+        (c1.mix(pal.surface, 0.28), c2.mix(pal.surface, 0.50))
+    } else {
+        (c1.mix(Color::BLACK, 0.10), c2.mix(Color::BLACK, 0.18))
+    };
+    let blob1 = if loading {
+        c1.mix(pal.surface, 0.25).alpha(0.38)
+    } else {
+        c1.mix(Color::WHITE, 0.10).alpha(0.40)
+    };
+    let blob2 = if loading {
+        c2.mix(pal.surface, 0.20).alpha(0.30)
+    } else {
+        c2.mix(Color::WHITE, 0.08).alpha(0.34)
+    };
+    let mut base = el()
+        .key(format!("{key}-art"))
+        .w_full()
+        .h_full()
+        .fill(pal.surface2)
+        .gradient(top, bottom);
+    // لکه‌های نرم و بلورشده برای حس «لودینگ بلر»
+    let blobs = col()
+        .key(format!("{key}-blobs"))
+        .absolute(0.0, 0.0)
+        .w_full()
+        .h_full()
+        .justify_between()
+        .child(
+            el()
+                .key(format!("{key}-blob1"))
+                .w_frac(0.78)
+                .h_frac(0.50)
+                .fill(blob1)
+                .blur(30.0),
+        )
+        .child(
+            el()
+                .key(format!("{key}-blob2"))
+                .self_end()
+                .w_frac(0.66)
+                .h_frac(0.52)
+                .fill(blob2)
+                .blur(34.0),
+        );
+    base = base.child(blobs);
+
+    if loading {
+        let ink = pal.text;
+        let art = col()
+            .key(format!("{key}-loading"))
+            .absolute(0.0, 0.0)
+            .w_full()
+            .h_full()
+            .justify_between()
+            .padding(12.0)
+            .child(
+                el()
+                    .self_start()
+                    .size(24.0, 24.0)
+                    .center()
+                    .child(icon(&icons::BOOK_OPEN, 20.0).color(ink.alpha(0.26))),
+            )
+            .child(
+                col()
+                    .w_full()
+                    .gap(5.0)
+                    .child(el().w_frac(0.78).h(6.0).fill(ink.alpha(0.16)))
+                    .child(el().w_frac(0.52).h(6.0).fill(ink.alpha(0.10))),
+            );
+        base = base.child(art);
+        // نوار درخشان متحرک؛ فقط تا زمان آماده‌شدن یا خطای جلد اجرا می‌شود.
+        let shine_alpha = if pal.dark { 0.075 } else { 0.30 };
+        base = base.child(
+            el()
+                .key(format!("{key}-shine"))
+                .absolute(0.0, 0.0)
+                .w(58.0)
+                .h_full()
+                .fill(Color::WHITE.alpha(shine_alpha))
+                .looping(LoopSpec::slide(1.2, [-1.2, 0.0], [5.4, 0.0]).easing(Easing::LINEAR)),
+        );
+    } else {
+        // جلد جایگزین ثابت و آرام (بدون انیمیشن)
+        base = base.child(
+            col()
+                .key(format!("{key}-fallback"))
+                .absolute(0.0, 0.0)
+                .w_full()
+                .h_full()
+                .justify_between()
+                .items_center()
+                .padding(14.0)
+                .child(
+                    el()
+                        .size(34.0, 34.0)
+                        .border(1.0, Color::WHITE.alpha(0.26))
+                        .center()
+                        .child(icon(&icons::BOOK_OPEN, 17.0).color(Color::WHITE.alpha(0.92))),
+                )
+                .child(
+                    col()
+                        .w_full()
+                        .items_center()
+                        .gap(4.0)
+                        .child(
+                            text(title.to_string())
+                                .font(medium(11.0))
+                                .color(Color::WHITE.alpha(0.95))
+                                .wrap()
+                                .max_lines(3)
+                                .align(Align::Center)
+                                .w_full(),
+                        )
+                        .child(
+                            text("LIBRARY GENESIS".to_string())
+                                .font(mono(7.0))
+                                .color(Color::WHITE.alpha(0.60))
+                                .dir(Direction::Ltr),
+                        ),
+                ),
+        );
+    }
+    base
+}
+
+/// جلد کتاب: تا آماده‌شدن تصویر واقعی، اسکلت بلورشده با درخشش متحرک نمایش داده
+/// می‌شود؛ پس از خطا هم یک جلد جایگزین ثابت و بدون «حرف اول» دیده می‌شود.
+/// اگر `width <= 0` باشد، عرض پر می‌شود و ارتفاع از نسبت جلد کتاب به‌دست می‌آید.
 pub fn cover_el(
     state: &State,
     md5: &str,
@@ -257,17 +535,22 @@ pub fn cover_el(
     let key = if md5.len() == 32 {
         format!("cover-{md5}")
     } else {
-        format!("cover-static-{}", &title.chars().take(10).collect::<String>())
+        format!(
+            "cover-static-{}",
+            &title.chars().take(12).collect::<String>()
+        )
     };
-    let base = el()
-        .key(key)
-        .w(width)
-        .h(height)
+    let mut base = el()
+        .key(key.clone())
         .radius(R_INNER)
         .clip_rounded(R_INNER)
         .fill(pal.surface2)
-        .border(1.0, pal.border)
         .shrink();
+    if width <= 0.0 {
+        base = base.w_full().aspect_ratio(COVER_ASPECT);
+    } else {
+        base = base.w(width).h(height);
+    }
     if md5.len() == 32 && md5.chars().all(|c| c.is_ascii_hexdigit()) {
         state.core.request_cover(md5, bucket, title, isbn);
         if let Some(image) = state.images.get(md5) {
@@ -279,53 +562,136 @@ pub fn cover_el(
                         .pixels_fit(image.pixels(), SurfaceFit::Fill),
                 );
             }
+            if image.error().is_some() {
+                return base.child(cover_art(&key, md5, pal, title, false));
+            }
         }
+        if state.core.download_failed(md5) {
+            return base.child(cover_art(&key, md5, pal, title, false));
+        }
+        return base.child(cover_art(&key, md5, pal, title, true));
     }
-    let letter = title
-        .chars()
-        .find(|c| !c.is_whitespace())
-        .map(|c| c.to_string())
-        .unwrap_or_else(|| "ک".into());
-    base.center()
-        .fill(pal.brand_soft)
-        .child(text(letter).font(display((width * 0.42).clamp(16.0, 44.0))).color(pal.brand))
+    base.child(cover_art(&key, title, pal, title, false))
 }
 
 pub fn rating_dot(color: Color, pal: &Palette) -> El {
-    el().size(8.0, 8.0).radius(R_PILL).fill(color).border(1.0, pal.surface)
+    el().size(7.0, 7.0).radius(R_PILL).fill(color).border(1.0, pal.surface)
 }
 
+pub fn meta_badges(book: &Book, pal: &Palette) -> El {
+    let mut meta_row = row().flex_wrap().gap(3.0).w_full();
+    if !book.extension.is_empty() {
+        meta_row = meta_row.child(meta_tag(&book.extension.to_uppercase(), pal));
+    }
+    if !book.language.is_empty() {
+        meta_row = meta_row.child(meta_tag(&book.language, pal));
+    }
+    if !book.year.is_empty() {
+        meta_row = meta_row.child(meta_tag(&book.year, pal));
+    }
+    if !book.size.is_empty() {
+        meta_row = meta_row.child(meta_tag(&display_size(&book.size), pal));
+    }
+    meta_row
+}
+
+/// کارت کتاب به‌صورت شبکه‌ای با جلد بزرگ.
 pub fn book_card(state: &State, book: &Book, pal: &Palette) -> El {
     let id = book.route_key();
     let can_open = !id.is_empty() && id.chars().all(|c| c.is_ascii_digit());
-    let mut meta_parts: Vec<String> = Vec::new();
-    if !book.year.is_empty() {
-        meta_parts.push(book.year.clone());
-    }
-    if !book.language.is_empty() {
-        meta_parts.push(book.language.clone());
-    }
-    if !book.extension.is_empty() {
-        meta_parts.push(book.extension.to_uppercase());
-    }
-    if !book.size.is_empty() {
-        meta_parts.push(book.size.clone());
-    }
     let cover = cover_el(
         state,
         &book.md5,
         book.cover_bucket,
         &book.title,
         &book.isbn,
-        72.0,
-        104.0,
+        0.0,
+        0.0,
         pal,
     );
-    let mut info = col().grow(1.0).min_w(0.0).gap(6.0).shrink();
+    let mut info = col().w_full().min_w(0.0).gap(4.0).pt(8.0).pb(4.0).px(1.0);
     info = info
         .child(
             text(book.title.clone())
-                .font(medium(13.5))
+                .font(medium(12.0))
+                .color(pal.text)
+                .wrap()
+                .max_lines(2)
+                .min_h(34.0)
+                .align(Align::Start)
+                .w_full(),
+        )
+        .child(
+            text(if book.authors.is_empty() {
+                "نویسنده نامشخص".to_string()
+            } else {
+                book.authors.clone()
+            })
+            .font(body(10.5))
+            .color(pal.muted)
+            .truncate()
+            .w_full(),
+        )
+        .child(meta_badges(book, pal));
+    if !book.publisher.is_empty() {
+        info = info.child(
+            text(book.publisher.clone())
+                .font(body(9.5))
+                .color(pal.muted)
+                .truncate()
+                .w_full(),
+        );
+    }
+    if !can_open {
+        info = info.child(
+            text("جزئیات فایل برای این مورد در دسترس نیست")
+                .font(body(9.5))
+                .color(pal.gold)
+                .wrap()
+                .w_full(),
+        );
+    }
+    // شبکهٔ تصویرمحور: بدون کادر و بدون خط دور جلد؛ جدایی با فاصلهٔ سفید انجام می‌شود.
+    let mut card_el = col()
+        .key(format!("book-{id}-{}", book.md5))
+        .w_full()
+        .min_w(0.0)
+        .gap(0.0)
+        .fill(Color::TRANSPARENT)
+        .child(cover)
+        .child(info);
+    if can_open {
+        let open_id = id.clone();
+        card_el = card_el
+            .focusable(true)
+            .role("button")
+            .label(format!("جزئیات {}", book.title))
+            .focus_ring(2.0, 2.0, pal.brand)
+            .press_scale(0.995)
+            .on_press(move |s: &mut State| s.open_detail(open_id.clone()));
+    }
+    card_el
+}
+
+/// ردیف کتاب برای نمای لیستی؛ خط جداکننده از لبهٔ متن شروع می‌شود و ردیف آخر خط ندارد.
+pub fn book_row(state: &State, book: &Book, pal: &Palette, divider: bool) -> El {
+    let id = book.route_key();
+    let can_open = !id.is_empty() && id.chars().all(|c| c.is_ascii_digit());
+    let cover = cover_el(
+        state,
+        &book.md5,
+        book.cover_bucket,
+        &book.title,
+        &book.isbn,
+        96.0,
+        136.0,
+        pal,
+    );
+    let mut info = col().grow(1.0).min_w(0.0).gap(5.0);
+    info = info
+        .child(
+            text(book.title.clone())
+                .font(medium(13.0))
                 .color(pal.text)
                 .wrap()
                 .max_lines(2)
@@ -338,88 +704,168 @@ pub fn book_card(state: &State, book: &Book, pal: &Palette) -> El {
             } else {
                 book.authors.clone()
             })
-            .font(body(11.5))
+            .font(body(11.0))
             .color(pal.muted)
             .truncate()
             .w_full(),
-        );
-    if !meta_parts.is_empty() {
-        let mut meta_row = row().flex_wrap().gap(6.0).w_full();
-        if !book.extension.is_empty() {
-            meta_row = meta_row.child(badge(&book.extension.to_uppercase(), pal.emerald, pal));
-        }
-        if !book.language.is_empty() {
-            meta_row = meta_row.child(badge(&book.language, pal.violet, pal));
-        }
-        if !book.size.is_empty() {
-            meta_row = meta_row.child(badge(&book.size, pal.brand, pal));
-        }
-        if !book.year.is_empty() {
-            meta_row = meta_row.child(badge(&book.year, pal.gold, pal));
-        }
-        info = info.child(meta_row);
-    }
+        )
+        .child(meta_badges(book, pal));
     if !book.publisher.is_empty() {
         info = info.child(
             text(book.publisher.clone())
-                .font(body(10.5))
+                .font(body(10.0))
                 .color(pal.muted)
                 .truncate()
                 .w_full(),
         );
     }
-    if !can_open {
-        info = info.child(
-            text("این مورد جزئیات فایل قابل نمایش ندارد؛ از جست‌وجوی کتاب استفاده کن.")
-                .font(body(10.5))
-                .color(pal.gold)
-                .wrap()
-                .w_full(),
+    let hint = el()
+        .w(118.0)
+        .h(136.0)
+        .shrink()
+        .center()
+        .gap(6.0)
+        .fill(pal.surface2.mix(pal.surface, 0.55))
+        .child(icon(&icons::BOOK_OPEN, 18.0).color(pal.brand))
+        .child(
+            text("مشاهدهٔ جزئیات")
+                .font(medium(10.0))
+                .color(pal.text.mix(pal.muted, 0.12)),
+        )
+        .child(
+            row()
+                .gap(3.0)
+                .center_y()
+                .child(text("بازکردن").font(body(9.5)).color(pal.muted))
+                .child(icon(&icons::FORWARD, 12.0).color(pal.muted)),
         );
+    let mut body = row()
+        .key(format!("book-row-body-{id}-{}", book.md5))
+        .w_full()
+        .grow(1.0)
+        .h(136.0)
+        .gap(12.0)
+        .center_y()
+        .child(info)
+        .child(hint);
+    if divider {
+        body = body.border_sides([0.0, 0.0, 1.0, 0.0], pal.border);
     }
     let mut row_el = row()
-        .key(format!("book-{id}-{}", book.md5))
+        .key(format!("book-row-{id}-{}", book.md5))
         .w_full()
         .min_w(0.0)
         .gap(12.0)
-        .padding(12.0)
-        .radius(R_CARD)
+        .px(10.0)
+        .pt(10.0)
+        .pb(if divider { 0.0 } else { 10.0 })
         .fill(pal.surface)
-        .border(1.0, pal.border)
-        .hover_fill(pal.surface.mix(pal.brand, 0.05))
-        .hover_border(pal.brand.mix(pal.border, 0.45))
+        .hover_fill(pal.surface2.mix(pal.surface, 0.60))
         .child(cover)
-        .child(info);
+        .child(body);
     if can_open {
         let open_id = id.clone();
         row_el = row_el
             .focusable(true)
             .role("button")
             .label(format!("جزئیات {}", book.title))
+            .focus_ring(2.0, 2.0, pal.brand)
+            .press_scale(0.995)
             .on_press(move |s: &mut State| s.open_detail(open_id.clone()));
     }
     row_el
 }
 
-pub fn loading_box(label: &str, pal: &Palette) -> El {
-    card_pad(pal, 26.0)
+/// کارت اسکلت کتاب برای حالت بارگذاری شبکهٔ نتایج/تازه‌ها؛ هم‌سبک با کارت‌های تصویرمحور و بدون کادر.
+fn skeleton_card(pal: &Palette, index: usize) -> El {
+    let seed = format!("skeleton-{index}");
+    let bar = pal.surface2.mix(pal.border, 0.7);
+    let cover = el()
+        .key(format!("skel-cover-{index}"))
         .w_full()
-        .center()
-        .gap(10.0)
-        .child(text("…").font(display(28.0)).color(pal.brand))
-        .child(text(label.to_string()).font(body(12.0)).color(pal.muted))
+        .aspect_ratio(COVER_ASPECT)
+        .clip_rounded(R_INNER)
+        .fill(pal.surface2)
+        .child(cover_art(&seed, &seed, pal, "", true));
+    let info = col()
+        .w_full()
+        .min_w(0.0)
+        .gap(6.0)
+        .pt(8.0)
+        .pb(4.0)
+        .px(1.0)
+        .child(el().w_frac(0.92).h(10.0).fill(bar))
+        .child(el().w_frac(0.64).h(10.0).fill(bar))
+        .child(
+            row()
+                .gap(5.0)
+                .child(el().w(42.0).h(17.0).fill(bar))
+                .child(el().w(50.0).h(17.0).fill(bar))
+                .child(el().w(34.0).h(17.0).fill(bar)),
+        )
+        .child(el().w_frac(0.46).h(8.0).fill(bar));
+    col()
+        .key(format!("skeleton-card-{index}"))
+        .w_full()
+        .min_w(0.0)
+        .gap(0.0)
+        .fill(Color::TRANSPARENT)
+        .child(cover)
+        .child(info)
+}
+
+/// شبکه‌ای از کارت‌های اسکلت هم‌اندازهٔ نتایج واقعی؛ با همان فاصلهٔ شبکهٔ تصویرمحور.
+pub fn skeleton_grid(pal: &Palette, count: usize) -> El {
+    let mut grid = el().w_full().auto_fill_columns(GRID_MIN).gap(16.0);
+    for index in 0..count {
+        grid = grid.child(skeleton_card(pal, index));
+    }
+    grid
+}
+
+const PULSE: &[Beat] = &[
+    Beat::new(0.0).opacity(0.25),
+    Beat::new(0.45).opacity(1.0).easing(Easing::EASE_IN_OUT),
+    Beat::new(0.9).opacity(0.25).easing(Easing::EASE_IN_OUT),
+];
+
+pub fn loading_box(label: &str, pal: &Palette) -> El {
+    let mut dots = row().gap(5.0).center_y();
+    for index in 0..3 {
+        dots = dots.child(
+            el()
+                .key(format!("load-dot-{index}"))
+                .size(6.0, 6.0)
+                .fill(pal.brand)
+                .sequence(Sequence::new(PULSE).delay(f64::from(index) * 0.14).repeating()),
+        );
+    }
+    col()
+        .w_full()
+        .padding(10.0)
+        .center_y()
+        .gap(8.0)
+        .child(dots)
+        .child(text(label.to_string()).font(body(11.5)).color(pal.muted))
 }
 
 pub fn error_box(message: &str, pal: &Palette) -> El {
-    card_pad(pal, 18.0)
+    col()
         .w_full()
-        .gap(6.0)
-        .fill(pal.surface.mix(pal.rose, 0.10))
-        .border(1.0, pal.rose.mix(pal.border, 0.45))
-        .child(text("مشکلی پیش آمد").font(bold(13.0)).color(pal.rose))
+        .padding(12.0)
+        .gap(4.0)
+        .fill(pal.rose.mix(pal.surface, 0.94))
+        .border(1.0, pal.rose.alpha(0.45))
+        .child(
+            row()
+                .gap(6.0)
+                .center_y()
+                .child(icon(&icons::ALERT, 14.0).color(pal.rose))
+                .child(text("مشکلی پیش آمد").font(bold(12.0)).color(pal.rose)),
+        )
         .child(
             text(message.to_string())
-                .font(body(12.0))
+                .font(body(11.0))
                 .color(pal.text)
                 .wrap()
                 .w_full()
@@ -428,44 +874,75 @@ pub fn error_box(message: &str, pal: &Palette) -> El {
 }
 
 pub fn empty_box(title: &str, message: &str, pal: &Palette) -> El {
-    card_pad(pal, 28.0)
+    col()
         .w_full()
+        .padding(24.0)
         .center()
-        .gap(6.0)
-        .child(text(title.to_string()).font(bold(14.0)).color(pal.text))
+        .gap(5.0)
+        .child(
+            el()
+                .size(34.0, 34.0)
+                .fill(pal.surface2)
+                .center()
+                .child(icon(&icons::LIBRARY, 16.0).color(pal.muted)),
+        )
+        .child(text(title.to_string()).font(medium(12.5)).color(pal.text))
         .child(
             text(message.to_string())
-                .font(body(12.0))
+                .font(body(11.0))
                 .color(pal.muted)
                 .wrap()
                 .align(Align::Center)
-                .max_w(500.0),
+                .max_w(460.0),
         )
 }
 
-pub fn kv_row(label: &str, value: &str, ltr: bool, pal: &Palette) -> El {
-    let mut val = text(value.to_string()).font(body(12.0)).color(pal.text);
+pub fn kv_row(label: &str, value: &str, ltr: bool, pal: &Palette, divider: bool) -> El {
+    let mut val = text(value.to_string()).font(body(11.5)).color(pal.text);
     val = if ltr { val.dir(Direction::Ltr) } else { val.wrap() };
-    row()
+    let mut inner = row()
+        .key("kv-inner")
         .w_full()
-        .gap(12.0)
-        .padding(10.0)
-        .border_sides([0.0, 0.0, 1.0, 0.0], pal.border)
+        .gap(10.0)
+        .py(7.0)
         .child(
             text(label.to_string())
-                .font(body(11.5))
+                .font(body(10.5))
                 .color(pal.muted)
-                .w(104.0),
+                .w(96.0),
         )
-        .child(val.grow(1.0).shrink().min_w(0.0))
+        .child(val.grow(1.0).shrink().min_w(0.0));
+    if divider {
+        // خط از لبهٔ متن (۱۲ پیکسل داخل‌تر) شروع می‌شود و تا انتهای متن ادامه دارد.
+        inner = inner.border_sides([0.0, 0.0, 1.0, 0.0], pal.border);
+    }
+    row().w_full().px(12.0).child(inner)
 }
 
 pub fn number_label(value: u64) -> String {
     format_number(value)
 }
 
-pub fn h1(text_value: &str, pal: &Palette) -> El {
-    text(text_value.to_string())
-        .font(display(28.0))
-        .color(pal.text)
+pub fn divider(pal: &Palette) -> El {
+    el().w_full().h(1.0).fill(pal.border)
+}
+
+pub fn spacer() -> El {
+    el().grow(1.0)
+}
+
+pub fn vspace(height: f32) -> El {
+    el().w_full().h(height)
+}
+
+pub fn hspace(width: f32) -> El {
+    el().w(width).h(1.0)
+}
+
+pub fn row_gap() -> f32 {
+    SPACE_2
+}
+
+pub fn card_gap() -> f32 {
+    SPACE_1
 }

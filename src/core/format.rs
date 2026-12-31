@@ -43,6 +43,25 @@ pub fn format_bytes(value: u64) -> String {
     }
 }
 
+/// حجم فایل را یکدست نمایش می‌دهد: مقدار خام بایتی (مثل خروجی json.php) به واحد
+/// خوانا تبدیل می‌شود و متن‌های آمادهٔ لایبجن (مثل «3 Mb») فقط مرتب می‌شوند.
+pub fn display_size(value: &str) -> String {
+    let trimmed = value.trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    if trimmed.chars().all(|c| c.is_ascii_digit()) {
+        if let Ok(bytes) = trimmed.parse::<u64>() {
+            if bytes > 0 {
+                return format_bytes(bytes);
+            }
+        }
+    }
+    let lower = trimmed.to_lowercase();
+    let normalized = lower.replace("mb", "MB").replace("kb", "KB").replace("gb", "GB");
+    normalized
+}
+
 pub fn format_duration(seconds: u64) -> String {
     if seconds < 60 {
         return format!("{} ثانیه", format_number(seconds));

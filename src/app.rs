@@ -21,6 +21,7 @@ pub enum Page {
     ForYou,
     Batch,
     Bookmarks,
+    Settings,
     Status,
     About,
 }
@@ -97,6 +98,8 @@ impl Default for DetailState {
 pub struct StatusState {
     pub probe: Option<ProbeResult>,
     pub loading: bool,
+    pub attempted: bool,
+    pub error: Option<String>,
 }
 
 pub struct State {
@@ -105,6 +108,7 @@ pub struct State {
     pub dark: bool,
     pub page: Page,
     pub previous_page: Page,
+    pub sidebar_open: bool,
 
     pub query_input: TextEdit,
     pub filter_lang: String,
@@ -115,6 +119,9 @@ pub struct State {
     pub filter_publisher: TextEdit,
     pub filters_open: bool,
     pub search_tab: String,
+    pub sort_order: String,
+    pub sort_dir: String,
+    pub search_view: String,
 
     pub search: SearchLoad,
     pub search_loaded_query: String,
@@ -151,6 +158,7 @@ pub struct State {
     pub last_ai_error: String,
     pub ai_started: bool,
     pub last_update_sig: String,
+    pub download_states: HashMap<u64, String>,
 }
 
 impl State {
@@ -158,12 +166,14 @@ impl State {
         let core = Core::new();
         let prefs = load_preferences();
         let dark = prefs.dark;
+        let sidebar_open = prefs.sidebar_open;
         Self {
             core,
             prefs,
             dark,
             page: Page::Home,
             previous_page: Page::Home,
+            sidebar_open,
             query_input: TextEdit::new(""),
             filter_lang: String::new(),
             filter_ext: String::new(),
@@ -173,6 +183,9 @@ impl State {
             filter_publisher: TextEdit::new(""),
             filters_open: false,
             search_tab: "f".into(),
+            sort_order: String::new(),
+            sort_dir: String::new(),
+            search_view: "grid".into(),
             search: LoadState::Idle,
             search_loaded_query: String::new(),
             latest: LoadState::Idle,
@@ -188,6 +201,8 @@ impl State {
             status: StatusState {
                 probe: None,
                 loading: false,
+                attempted: false,
+                error: None,
             },
             search_loader: Latest::default(),
             latest_loader: Latest::default(),
@@ -206,6 +221,7 @@ impl State {
             last_ai_error: String::new(),
             ai_started: false,
             last_update_sig: String::new(),
+            download_states: HashMap::new(),
         }
     }
 
@@ -260,6 +276,8 @@ impl State {
                 self.filter_year.replace_text(q.year.clone());
                 self.filter_author.replace_text(q.author.clone());
                 self.filter_publisher.replace_text(q.publisher.clone());
+                self.sort_order = q.order.clone();
+                self.sort_dir = q.ordermode.clone();
                 q
             }
             None => {
@@ -303,8 +321,8 @@ impl State {
                         String::new()
                     },
                     gmode: false,
-                    order: String::new(),
-                    ordermode: String::new(),
+                    order: self.sort_order.clone(),
+                    ordermode: self.sort_dir.clone(),
                 }
             }
         };
@@ -351,13 +369,73 @@ impl State {
             author,
             publisher,
             gmode: false,
-            order: String::new(),
-            ordermode: String::new(),
+            order: self.sort_order.clone(),
+            ordermode: self.sort_dir.clone(),
         };
         self.search = LoadState::Loading;
         let core = Arc::clone(&self.core);
         self.search_loader
             .request(query, move |query| core.search(query));
+    }
+
+    pub fn toggle_sidebar(&mut self) {
+        self.sidebar_open = !self.sidebar_open;
+        self.prefs.sidebar_open = self.sidebar_open;
+        save_preferences(&self.prefs);
+    }
+
+    pub fn set_sort(&mut self, order: &str) {
+        if self.sort_order == order {
+            return;
+        }
+        self.sort_order = order.to_string();
+        self.sort_dir = if order.is_empty() {
+            String::new()
+        } else if order == "time_added" {
+            "desc".into()
+        } else {
+            "asc".into()
+        };
+        if self.page == Page::Search && !self.query_input.text.trim().is_empty() {
+            self.run_search(None);
+        }
+    }
+
+    pub fn toggle_sort_dir(&mut self) {
+        if self.sort_order.is_empty() {
+            return;
+        }
+        self.sort_dir = if self.sort_dir == "asc" {
+            "desc".into()
+        } else {
+            "asc".into()
+        };
+        if self.page == Page::Search && !self.query_input.text.trim().is_empty() {
+            self.run_search(None);
+        }
+    }
+
+    pub fn set_search_view(&mut self, view: &str) {
+        self.search_view = view.to_string();
+    }
+
+    pub fn start_book_download(&mut self, book: &Book) {
+        match self.core.start_download(book) {
+            Ok(_) => self.notify("دانلود کتاب در برنامه شروع شد"),
+            Err(error) => self.notify(error),
+        }
+    }
+
+    pub fn retry_download(&mut self, id: u64) {
+        if !self.core.downloads.retry(id) {
+            self.notify("تلاش دوباره برای دانلود آغاز نشد");
+        }
+    }
+
+    pub fn open_downloads(&mut self, path: Option<String>) {
+        if let Err(error) = self.core.downloads.open_dir(path.as_deref()) {
+            self.notify(error);
+        }
     }
 
     pub fn open_detail(&mut self, id: String) {
@@ -534,6 +612,8 @@ impl State {
             return;
         }
         self.status.loading = true;
+        self.status.attempted = true;
+        self.status.error = None;
         let http = Arc::clone(&self.core.http);
         self.probe_loader
             .request(true, move |refresh| Ok(http.probe(refresh)));
@@ -650,6 +730,20 @@ pub fn poll(state: &mut State, _now: f64, tx: &mut Tx) -> bool {
         if pending_decode {
             tx.wake_after(Duration::from_millis(120));
         }
+        // اگر رمزگشایی جلدی شکست خورد، به جلد جایگزین ثابت تبدیل شود (بدون انیمیشن بی‌پایان)
+        let failed_covers: Vec<String> = state
+            .images
+            .iter()
+            .filter(|(_, image)| image.error().is_some())
+            .map(|(md5, _)| md5.clone())
+            .collect();
+        if !failed_covers.is_empty() {
+            for md5 in failed_covers {
+                state.images.remove(&md5);
+                state.core.mark_cover_failed(&md5);
+            }
+            changed = true;
+        }
     }
 
     // وضعیت مدل‌ها
@@ -751,10 +845,17 @@ pub fn poll(state: &mut State, _now: f64, tx: &mut Tx) -> bool {
     // بررسی زنده آینه‌ها
     if let Some(result) = state.probe_loader.take() {
         state.status.loading = false;
-        if let Ok(probe) = result {
-            state.status.probe = Some(probe);
-            changed = true;
+        match result {
+            Ok(probe) => {
+                state.status.probe = Some(probe);
+                state.status.error = None;
+            }
+            Err(error) => {
+                state.status.probe = None;
+                state.status.error = Some(error);
+            }
         }
+        changed = true;
     }
 
     // شروع خودکار ترجمهٔ توضیحات کتاب در صفحهٔ جزئیات
@@ -872,16 +973,63 @@ pub fn poll(state: &mut State, _now: f64, tx: &mut Tx) -> bool {
         }
     }
 
-    // اگر روی صفحهٔ وضعیت هستیم و بررسی انجام نشده، شروع کن
-    if state.page == Page::Status && state.status.probe.is_none() && !state.status.loading {
+    // اگر روی صفحهٔ تنظیمات/وضعیت هستیم و بررسی هنوز شروع نشده، یک‌بار شروع کن
+    if matches!(state.page, Page::Status | Page::Settings)
+        && !state.status.attempted
+        && !state.status.loading
+    {
         state.refresh_probe();
+        changed = true;
+    }
+
+    // پیشرفت و پایان دانلودهای درون‌برنامه‌ای
+    let download_tasks = state.core.download_tasks();
+    let mut downloads_changed = false;
+    let mut download_notice: Option<String> = None;
+    for task in &download_tasks {
+        let previous = state.download_states.get(&task.id).cloned();
+        if previous.as_deref() != Some(task.state.as_str()) {
+            state.download_states.insert(task.id, task.state.clone());
+            downloads_changed = true;
+            if previous.as_deref() == Some("downloading") {
+                match task.state.as_str() {
+                    "done" => {
+                        download_notice =
+                            Some(format!("دانلود «{}» کامل شد و ذخیره شد", task.title));
+                    }
+                    "error" => {
+                        download_notice = Some(format!(
+                            "دانلود «{}» ناموفق بود: {}",
+                            task.title,
+                            task.error
+                                .clone()
+                                .unwrap_or_else(|| "خطای شبکه".to_string())
+                        ));
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+    if downloads_changed {
+        changed = true;
+        if let Some(message) = download_notice {
+            state.notify(message);
+        }
+    }
+    if state.core.downloads.active_count() > 0 {
+        tx.wake_after(Duration::from_millis(250));
         changed = true;
     }
 
     changed
 }
 
+const APP_ICON_PNG: &[u8] = include_bytes!("../assets/icon.png");
+
 pub fn run() {
+    // آیکون واقعی برنامه را به پنجره/نوار وظیفه بده؛ Rune به‌صورت پیش‌فرض آیکون exe را بارگذاری نمی‌کند.
+    let _ = rune::set_app_icon(APP_ICON_PNG.to_vec());
     let mut spec = AppSpec::new(
         "کتابخانهٔ فارسی — Library Genesis",
         (1320.0, 880.0),
@@ -955,12 +1103,28 @@ pub fn run() {
         ("status", |s: &mut State| {
             s.page = Page::Status;
         }),
+        ("settings", |s: &mut State| {
+            s.page = Page::Settings;
+        }),
         ("about", |s: &mut State| {
             s.page = Page::About;
         }),
         ("light", |s: &mut State| {
             s.dark = false;
         }),
+        ("sidebar-closed", |s: &mut State| {
+            s.sidebar_open = false;
+        }),
+        ("search-list", |s: &mut State| {
+            s.query_input.replace_text("python");
+            s.page = Page::Search;
+            s.search_view = "list".into();
+            s.sort_order = "year".into();
+            s.sort_dir = "desc".into();
+        }),
     ];
-    rune::run(spec);
+    let titlebar = rune::Titlebar::new(crate::ui::theme::TITLEBAR_H)
+        .controls(false)
+        .own_frame(true);
+    rune::App::new(spec).titlebar(titlebar).run();
 }

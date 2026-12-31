@@ -1,5 +1,6 @@
 pub mod ai;
 pub mod covers;
+pub mod downloads;
 pub mod format;
 pub mod http;
 pub mod lang;
@@ -17,6 +18,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use ai::{AiEngine, AiStatus};
+use downloads::DownloadManager;
 use http::HttpCore;
 use models::ModelManager;
 use types::{Book, LatestBook, ModelProgress, SearchQuery, SearchResult};
@@ -32,6 +34,7 @@ pub struct Core {
     pub http: Arc<HttpCore>,
     pub models: Arc<ModelManager>,
     pub ai: Arc<AiEngine>,
+    pub downloads: Arc<DownloadManager>,
     pub updater: UpdateManager,
     covers: Arc<Mutex<HashMap<String, CoverSlot>>>,
     covers_pending: Arc<AtomicBool>,
@@ -44,11 +47,13 @@ impl Core {
         let http = HttpCore::new();
         let models = ModelManager::new();
         let ai = AiEngine::new();
+        let downloads = DownloadManager::new();
         let updater = UpdateManager::new();
         Arc::new(Self {
             http,
             models,
             ai,
+            downloads,
             updater,
             covers: Arc::new(Mutex::new(HashMap::new())),
             covers_pending: Arc::new(AtomicBool::new(false)),
@@ -91,6 +96,55 @@ impl Core {
 
     pub fn ai_status(&self) -> AiStatus {
         self.ai.status()
+    }
+
+    /// شروع دانلود درون‌برنامه‌ای یک کتاب (با پشتیبانی از ادامهٔ دانلود نیمه‌کاره).
+    pub fn start_download(&self, book: &Book) -> Result<u64, String> {
+        let id = if book.id.is_empty() {
+            book.route_key()
+        } else {
+            book.id.clone()
+        };
+        let url = match &book.download_url {
+            Some(url) if !url.trim().is_empty() => url.clone(),
+            _ if book.md5.len() == 32 => libgen::download_url_for_md5(&self.http, &book.md5)
+                .ok_or_else(|| "لینک دانلود مستقیم برای این کتاب پیدا نشد".to_string())?,
+            _ => return Err("لینک دانلود مستقیم برای این کتاب پیدا نشد".into()),
+        };
+        self.downloads
+            .start(&id, &book.title, &book.extension, &url)
+    }
+
+    pub fn download_tasks(&self) -> Vec<downloads::DownloadTask> {
+        self.downloads.list()
+    }
+
+    pub fn download_task(&self, book_id: &str) -> Option<downloads::DownloadTask> {
+        self.downloads.get(book_id)
+    }
+
+    pub fn downloads_dir(&self) -> std::path::PathBuf {
+        self.downloads.dir()
+    }
+
+    pub fn download_failed(&self, md5: &str) -> bool {
+        let key = md5.trim().to_lowercase();
+        match self.covers.lock() {
+            Ok(guard) => matches!(guard.get(&key), Some(CoverSlot::Failed)),
+            Err(_) => false,
+        }
+    }
+
+    /// اگر رمزگشایی تصویر جلد در برنامه شکست خورد، آن را برای همیشه «جایگزین» علامت بزن
+    /// تا اسکلت متحرک بی‌پایان روی آن باقی نماند.
+    pub fn mark_cover_failed(&self, md5: &str) {
+        let key = md5.trim().to_lowercase();
+        if let Ok(mut guard) = self.covers.lock() {
+            if !matches!(guard.get(&key), Some(CoverSlot::Pending)) {
+                guard.insert(key, CoverSlot::Failed);
+                self.covers_version.fetch_add(1, Ordering::Relaxed);
+            }
+        }
     }
 
     pub fn ensure_ai_ready(&self) {

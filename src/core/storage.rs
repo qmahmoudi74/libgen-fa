@@ -49,18 +49,31 @@ pub fn model_cache_dir() -> PathBuf {
     app_data_dir().join("models").join("huggingface")
 }
 
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Preferences {
     pub dark: bool,
+    pub sidebar_open: bool,
     pub bookmarks: Vec<SavedBook>,
     pub recent_searches: Vec<SavedSearch>,
+}
+
+impl Default for Preferences {
+    fn default() -> Self {
+        Self {
+            dark: false,
+            sidebar_open: true,
+            bookmarks: Vec::new(),
+            recent_searches: Vec::new(),
+        }
+    }
 }
 
 impl Preferences {
     pub fn default_dark() -> Self {
         Self {
             dark: true,
+            sidebar_open: true,
             ..Default::default()
         }
     }
