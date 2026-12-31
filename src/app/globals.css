@@ -1,0 +1,1851 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: "Vazirmatn Variable", "Vazirmatn", Tahoma, system-ui, sans-serif;
+  --font-display:
+    var(--font-dastkhat), "Vazirmatn Variable", Tahoma, sans-serif;
+  --color-bg: var(--bg);
+  --color-sidebar: var(--sidebar);
+  --color-surface: var(--surface);
+  --color-surface2: var(--surface-2);
+  --color-surface3: var(--surface-3);
+  --color-line: var(--border);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-brand: var(--accent);
+  --color-brandsoft: var(--accent-soft);
+  --color-violet: var(--violet);
+  --color-violetsoft: var(--violet-soft);
+  --color-emerald: var(--emerald);
+  --color-emeraldsoft: var(--emerald-soft);
+  --color-gold: var(--gold);
+  --color-goldsoft: var(--gold-soft);
+  --color-rose: var(--rose);
+  --color-rosesoft: var(--rose-soft);
+  --color-success: var(--emerald);
+  --color-danger: var(--rose);
+  /* نگاشت شعاع گوشه‌های Tailwind به توکن‌های پروژه */
+  --radius-xs: var(--r-xs);
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-inner);
+  --radius-lg: var(--r-inner);
+  --radius-xl: var(--r-inner);
+  --radius-2xl: var(--r-card);
+  --radius-3xl: var(--r-card);
+  --radius-full: var(--r-pill);
+}
+
+/* ---------- توکن‌های اندازه و فاصله (مستقل از تم) ---------- */
+:root {
+  /* مقیاس فاصله: 4px پایه */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  /* توکن‌های شعاع گوشه:
+     - کنترل‌های تعاملی (دکمه، چیپ، نشان، ورودی، دراپ‌دان) کاملاً کپسولی‌اند
+     - کارت‌ها/منوها/پنل‌ها یک شعاع نرم و یکدست دارند
+     - عناصر داخلی و آیکون‌تایل‌ها شعاع کمتر و ثابت دارند */
+  --r-xs: 0.45rem;
+  --r-sm: 0.55rem;
+  --r-inner: 0.7rem;
+  --r-card: 0.95rem;
+  --r-pill: 999px;
+  /* قاب کتاب: لبهٔ عطف (چپ) گردتر، لبهٔ صفحات (راست) کم‌گرد */
+  --cover-radius-left: clamp(0.48rem, 10%, 1.1rem);
+  --cover-radius-right: clamp(0.26rem, 4.5%, 0.55rem);
+
+  /* توکن‌های حرکت و انیمیشن (یک زبان واحد در کل رابط) */
+  --motion-fast: 160ms;
+  --motion-base: 220ms;
+  --motion-slow: 320ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* مقیاس ارتفاع کنترل‌ها */
+  --control-h-xs: 1.65rem;
+  --control-h-sm: 2rem;
+  --control-h-md: 2.25rem;
+  --control-h-lg: 2.9rem;
+
+  /* مقیاس چیپ‌ها */
+  --chip-h-xs: 1.42rem;
+  --chip-px-xs: 0.45rem;
+  --chip-text-xs: 0.64rem;
+  --chip-h-sm: 1.68rem;
+  --chip-px-sm: 0.55rem;
+  --chip-text-sm: 0.68rem;
+  --chip-h-md: 1.92rem;
+  --chip-px-md: 0.7rem;
+  --chip-text-md: 0.73rem;
+
+  /* مقیاس نشان‌ها */
+  --badge-h: 1.4rem;
+  --badge-h-sm: 1.22rem;
+  --badge-px: 0.5rem;
+  --badge-px-sm: 0.4rem;
+  --badge-text: 0.67rem;
+  --badge-text-sm: 0.61rem;
+
+  /* مقیاس تایپوگرافی کامپوننت‌ها */
+  --type-2xs: 0.62rem;
+  --type-xs: 0.7rem;
+  --type-sm: 0.78rem;
+  --type-md: 0.86rem;
+  --type-lg: 0.96rem;
+  --type-xl: 1.2rem;
+  --type-2xl: 1.55rem;
+
+  /* وزن‌ها */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* پدینگ کارت‌ها */
+  --card-pad-sm: 0.9rem;
+  --card-pad: 1.25rem;
+  --card-pad-lg: 1.5rem;
+}
+
+/* ---------- تم روشن ---------- */
+:root {
+  --bg: #f3f5fa;
+  --sidebar: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #eef2f8;
+  --surface-3: #e3e9f2;
+  --border: #dde4ef;
+  --border-strong: #c4cfdf;
+  --text: #0f172a;
+  --muted: #5f6b7e;
+  --accent: #2563eb;
+  --accent-strong: #1d4ed8;
+  --accent-soft: #e8f0ff;
+  --violet: #7c3aed;
+  --violet-strong: #6d28d9;
+  --violet-soft: #f1eafe;
+  --emerald: #059669;
+  --emerald-strong: #047857;
+  --emerald-soft: #e2f7ef;
+  --gold: #b45309;
+  --gold-strong: #92400e;
+  --gold-soft: #fef0d8;
+  --rose: #dc2626;
+  --rose-strong: #b91c1c;
+  --rose-soft: #fde9e9;
+  --shadow:
+    0 1px 2px rgb(15 23 42 / 0.04), 0 10px 24px -20px rgb(15 23 42 / 0.28);
+  --shadow-lg:
+    0 2px 4px rgb(15 23 42 / 0.05), 0 26px 54px -26px rgb(15 23 42 / 0.36);
+}
+
+/* ---------- تم تیره (پیش‌فرض) ---------- */
+.dark {
+  --bg: #090b10;
+  --sidebar: #0d1016;
+  --surface: #12161d;
+  --surface-2: #1a202b;
+  --surface-3: #222a38;
+  --border: #232b39;
+  --border-strong: #354155;
+  --text: #eef2f8;
+  --muted: #93a0b4;
+  --accent: #4f8dfb;
+  --accent-strong: #a3c6ff;
+  --accent-soft: #16243f;
+  --violet: #a78bfa;
+  --violet-strong: #c9b8ff;
+  --violet-soft: #241d3e;
+  --emerald: #34d399;
+  --emerald-strong: #7ff0c4;
+  --emerald-soft: #102a24;
+  --gold: #f5a623;
+  --gold-strong: #fcc45c;
+  --gold-soft: #2c2111;
+  --rose: #f87171;
+  --rose-strong: #ffb1b1;
+  --rose-soft: #341a1d;
+  --shadow:
+    0 1px 0 rgb(255 255 255 / 0.025) inset, 0 18px 38px -24px rgb(0 0 0 / 0.8);
+  --shadow-lg:
+    0 1px 0 rgb(255 255 255 / 0.04) inset, 0 32px 70px -30px rgb(0 0 0 / 0.92);
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  /*
+   * نوار اسکرول بومی کاملاً پنهان است تا هیچ فضایی از عرض نگیرد (نه در
+   * دراپ‌دان‌ها، نه در پنل‌ها و نه در خود صفحه)؛ اسکرول صفحه با نوار شناور
+   * OverlayScrollbar در لبهٔ صفحه نمایش داده می‌شود که روی محتوا قرار می‌گیرد.
+   */
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    appearance: none;
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.8;
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    margin: 0;
+  }
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+  strong,
+  b {
+    font-weight: 700;
+  }
+  ::selection {
+    background: var(--accent);
+    color: #fff;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: var(--r-inner);
+  }
+  a {
+    color: inherit;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+}
+
+/* کلاس‌های کامپوننت در لایهٔ components هستند تا utilityهای Tailwind همیشه بر آن‌ها بچربند. */
+@layer components {
+  .container-page {
+    width: 100%;
+    max-width: 1240px;
+    margin-inline: auto;
+    padding-inline: 1.1rem;
+  }
+
+  /* ---------- پس‌زمینهٔ مدرن: هالهٔ رنگی + شبکهٔ نقطه‌ای ---------- */
+  .page-atmosphere {
+    position: fixed;
+    inset: 0;
+    z-index: -10;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        1050px 560px at 88% -12%,
+        color-mix(in srgb, var(--accent) 17%, transparent),
+        transparent 62%
+      ),
+      radial-gradient(
+        880px 500px at 0% -8%,
+        color-mix(in srgb, var(--violet) 12%, transparent),
+        transparent 58%
+      );
+  }
+  .page-atmosphere::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(
+      color-mix(in srgb, var(--text) 22%, transparent) 1px,
+      transparent 1px
+    );
+    background-size: 26px 26px;
+    mask-image: radial-gradient(
+      ellipse 90% 55% at 68% 0%,
+      #000 8%,
+      transparent 76%
+    );
+    opacity: 0.35;
+  }
+
+  /* ---------- کارت‌ها و سطوح ---------- */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-card);
+    box-shadow: var(--shadow);
+  }
+  .card-flat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-card);
+  }
+  .card-pad {
+    padding: var(--card-pad);
+  }
+  .card-pad-lg {
+    padding: var(--card-pad-lg);
+  }
+  .card-pad-sm {
+    padding: var(--card-pad-sm);
+  }
+  .soft {
+    background: color-mix(in srgb, var(--surface-2) 72%, var(--surface));
+    border: 1px solid var(--border);
+    border-radius: var(--r-inner);
+  }
+  /* میکرواکشن هاور یکدست: بدون بالا/پایین پریدن؛ فقط عمق، حاشیه و رنگ */
+  .hover-lift {
+    transition:
+      box-shadow var(--motion-base) var(--ease-out),
+      border-color var(--motion-base) var(--ease-out),
+      background-color var(--motion-base) var(--ease-out);
+  }
+  .hover-lift:hover {
+    box-shadow: var(--shadow-lg);
+    border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  }
+  .alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+    border-radius: var(--r-card);
+    border: 1px solid var(--border);
+  }
+  .alert-warning {
+    background: color-mix(in srgb, var(--gold-soft) 58%, var(--surface));
+    border-color: color-mix(in srgb, var(--gold) 38%, transparent);
+  }
+  .alert-danger {
+    background: color-mix(in srgb, var(--rose-soft) 58%, var(--surface));
+    border-color: color-mix(in srgb, var(--rose) 38%, transparent);
+  }
+
+  /* ---------- آیکون‌ها ---------- */
+  .icon-tile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: var(--r-inner);
+  }
+  .icon-tile-brand {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+  .icon-tile-violet {
+    background: var(--violet-soft);
+    color: var(--violet-strong);
+  }
+  .icon-tile-emerald {
+    background: var(--emerald-soft);
+    color: var(--emerald-strong);
+  }
+  .icon-tile-gold {
+    background: var(--gold-soft);
+    color: var(--gold-strong);
+  }
+  .icon-tile-rose {
+    background: var(--rose-soft);
+    color: var(--rose-strong);
+  }
+  .brand-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: var(--r-inner);
+    color: #fff;
+    background: linear-gradient(135deg, #63a4ff, #3b82f6 52%, #8b5cf6);
+    box-shadow: 0 10px 22px -12px
+      color-mix(in srgb, var(--accent) 85%, transparent);
+  }
+
+  /* ---------- دکمه‌ها (چند ورینت رنگی) ---------- */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--control-h-md);
+    padding: calc(var(--space-2) + 0.05rem) var(--space-4)
+      calc(var(--space-2) - 0.05rem);
+    border-radius: var(--r-pill);
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--surface-2) 80%, var(--surface));
+    color: var(--text);
+    font-family: inherit;
+    font-size: var(--type-sm);
+    font-weight: var(--weight-semibold);
+    line-height: 1.1;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      transform var(--motion-fast) var(--ease-out),
+      background var(--motion-fast) ease,
+      border-color var(--motion-fast) ease,
+      color var(--motion-fast) ease,
+      box-shadow var(--motion-fast) ease;
+  }
+  .btn > svg {
+    flex-shrink: 0;
+  }
+  .btn {
+    flex-shrink: 0;
+  }
+  .btn:hover {
+    border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface-2));
+    color: var(--text);
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+  .btn-primary {
+    border-color: transparent;
+    color: #fff;
+    background: linear-gradient(135deg, #5d9dff, #3272ff 55%, #5a5cf5);
+    box-shadow: 0 10px 22px -12px
+      color-mix(in srgb, var(--accent) 90%, transparent);
+  }
+  .btn-primary:hover {
+    color: #fff;
+    border-color: transparent;
+    background: linear-gradient(135deg, #6ca9ff, #4480ff 55%, #6b6df8);
+    box-shadow: 0 14px 26px -12px
+      color-mix(in srgb, var(--accent) 95%, transparent);
+  }
+  .btn-violet {
+    border-color: transparent;
+    color: #fff;
+    background: linear-gradient(135deg, #a78bfa, #7c3aed 60%, #6d28d9);
+    box-shadow: 0 10px 22px -12px rgb(124 58 237 / 0.55);
+  }
+  .btn-violet:hover {
+    color: #fff;
+    border-color: transparent;
+    background: linear-gradient(135deg, #b7a0ff, #8b5cf6 60%, #7c3aed);
+  }
+  .btn-emerald {
+    border-color: transparent;
+    color: #fff;
+    background: linear-gradient(135deg, #34d399, #059669 65%, #047857);
+    box-shadow: 0 10px 22px -12px rgb(5 150 105 / 0.5);
+  }
+  .btn-emerald:hover {
+    color: #fff;
+    border-color: transparent;
+    background: linear-gradient(135deg, #52dfae, #10b981 65%, #059669);
+  }
+  .btn-gold {
+    background: var(--gold-soft);
+    border-color: color-mix(in srgb, var(--gold) 34%, transparent);
+    color: var(--gold-strong);
+  }
+  .btn-gold:hover {
+    background: color-mix(in srgb, var(--gold) 18%, var(--gold-soft));
+    border-color: var(--gold);
+    color: var(--gold-strong);
+  }
+  .btn-soft {
+    background: var(--accent-soft);
+    border-color: color-mix(in srgb, var(--accent) 20%, transparent);
+    color: var(--accent-strong);
+  }
+  .btn-soft:hover {
+    background: color-mix(in srgb, var(--accent) 22%, var(--accent-soft));
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    color: var(--accent-strong);
+  }
+  .btn-outline {
+    background: transparent;
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+  .btn-outline:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+  .btn-danger {
+    background: var(--rose-soft);
+    border-color: color-mix(in srgb, var(--rose) 32%, transparent);
+    color: var(--rose-strong);
+  }
+  .btn-danger:hover {
+    background: color-mix(in srgb, var(--rose) 18%, var(--rose-soft));
+    border-color: var(--rose);
+    color: var(--rose-strong);
+  }
+  .btn-ghost {
+    background: transparent;
+    border-color: transparent;
+    color: var(--muted);
+  }
+  .btn-ghost:hover {
+    background: var(--surface-2);
+    border-color: transparent;
+    color: var(--text);
+  }
+  .btn-icon {
+    width: var(--control-h-md);
+    min-height: var(--control-h-md);
+    padding: 0;
+  }
+  .btn-sm {
+    min-height: var(--control-h-sm);
+    padding: calc(var(--space-1) + 0.05rem) var(--space-3)
+      calc(var(--space-1) - 0.03rem);
+    font-size: var(--type-xs);
+    border-radius: var(--r-pill);
+    gap: 0.35rem;
+  }
+  .btn-xs {
+    min-height: var(--control-h-xs);
+    padding: 0.18rem 0.5rem 0.1rem;
+    font-size: var(--type-2xs);
+    border-radius: var(--r-pill);
+    gap: 0.25rem;
+  }
+  .btn-icon.btn-sm {
+    width: var(--control-h-sm);
+    min-height: var(--control-h-sm);
+    padding: 0;
+  }
+  .btn-icon.btn-xs {
+    width: var(--control-h-xs);
+    min-height: var(--control-h-xs);
+    padding: 0;
+  }
+  .btn-lg {
+    min-height: var(--control-h-lg);
+    padding: 0.71rem var(--space-6);
+    font-size: var(--type-lg);
+    border-radius: var(--r-pill);
+  }
+  .search-submit-content {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    line-height: 1;
+  }
+  .search-submit-content > .icon {
+    position: relative;
+    top: 0.02em;
+  }
+  .btn-bookmarked {
+    background: var(--gold-soft);
+    border-color: color-mix(in srgb, var(--gold) 45%, transparent);
+    color: var(--gold-strong);
+  }
+  .btn-bookmarked:hover {
+    background: color-mix(in srgb, var(--gold) 20%, var(--gold-soft));
+    border-color: var(--gold);
+    color: var(--gold-strong);
+  }
+  .bookmark-pop {
+    animation: pop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .bookmark-overlay .btn {
+    background: rgb(8 12 20 / 0.62);
+    border-color: rgb(255 255 255 / 0.16);
+    color: #fff;
+    backdrop-filter: blur(10px);
+  }
+  .bookmark-overlay .btn:hover {
+    background: rgb(8 12 20 / 0.82);
+    border-color: rgb(255 255 255 / 0.34);
+    color: #fff;
+  }
+  .bookmark-overlay .btn-bookmarked {
+    background: var(--gold-soft);
+    border-color: color-mix(in srgb, var(--gold) 55%, transparent);
+    color: var(--gold-strong);
+  }
+  .bookmark-overlay .btn-bookmarked:hover {
+    background: color-mix(in srgb, var(--gold) 22%, var(--gold-soft));
+    color: var(--gold-strong);
+  }
+
+  /* ---------- فرم‌ها ---------- */
+  .input,
+  .select,
+  .textarea {
+    width: 100%;
+    background: color-mix(in srgb, var(--surface-2) 72%, var(--surface));
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--r-pill);
+    padding: 0.58rem var(--space-4);
+    font-size: var(--type-md);
+    font-weight: var(--weight-medium);
+    line-height: 1.7;
+    outline: none;
+    transition:
+      border-color 0.16s ease,
+      box-shadow 0.16s ease,
+      background 0.16s ease;
+  }
+  .input::placeholder,
+  .textarea::placeholder {
+    color: var(--muted);
+    opacity: 0.78;
+    font-weight: 400;
+  }
+  .input:hover,
+  .textarea:hover {
+    border-color: var(--border-strong);
+  }
+  .input:focus,
+  .textarea:focus {
+    border-color: var(--accent);
+    background: var(--surface);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+  .textarea {
+    min-height: 12rem;
+    line-height: 2;
+    resize: vertical;
+    border-radius: var(--r-inner);
+  }
+  .field-label {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+  }
+  .search-input {
+    text-align: right;
+    direction: rtl;
+  }
+  .input-sm {
+    min-height: var(--control-h-sm);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--r-pill);
+    font-size: var(--type-xs);
+    line-height: 1.5;
+  }
+  .textarea-sm {
+    font-size: var(--type-sm);
+    line-height: 1.9;
+  }
+  .search-input-sm {
+    min-height: var(--control-h-md);
+    padding: 0.5rem 2.35rem 0.5rem var(--space-3);
+    font-size: var(--type-sm);
+    border-radius: var(--r-pill);
+  }
+  .search-input-lg {
+    min-height: 3rem;
+    padding: 0.65rem 2.65rem 0.65rem var(--space-4);
+    font-size: var(--type-md);
+    border-radius: var(--r-pill);
+  }
+
+  /* ---------- دراپ‌دان سفارشی ---------- */
+  .select-root {
+    position: relative;
+    display: inline-block;
+  }
+  .select-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    width: 100%;
+    min-height: var(--control-h-md);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--r-pill);
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--surface-2) 72%, var(--surface));
+    color: var(--text);
+    font: inherit;
+    font-size: var(--type-sm);
+    font-weight: var(--weight-semibold);
+    line-height: 1.2;
+    text-align: right;
+    cursor: pointer;
+    transition:
+      border-color 0.16s ease,
+      box-shadow 0.16s ease,
+      background 0.16s ease;
+  }
+  .select-trigger:hover {
+    border-color: var(--border-strong);
+    background: var(--surface);
+  }
+  .select-trigger:focus-visible,
+  .select-root[data-open="true"] .select-trigger {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+  .select-trigger:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .select-trigger-sm {
+    min-height: var(--control-h-sm);
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--type-xs);
+    border-radius: var(--r-pill);
+  }
+  .select-chevron {
+    flex-shrink: 0;
+    color: var(--muted);
+    transition:
+      transform 0.2s ease,
+      color 0.2s ease;
+  }
+  .select-root[data-open="true"] .select-chevron {
+    transform: rotate(180deg);
+    color: var(--accent);
+  }
+  .select-menu {
+    position: absolute;
+    z-index: 70;
+    top: calc(100% + 0.4rem);
+    right: 0;
+    min-width: 100%;
+    width: max-content;
+    max-width: min(21rem, 86vw);
+    margin: 0;
+    padding: 0.35rem;
+    list-style: none;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-card);
+    box-shadow: var(--shadow-lg);
+    animation: pop-in var(--motion-fast) var(--ease-out);
+    transform-origin: top right;
+  }
+  /* فهرست‌های بلند به‌جای اسکرول داخلی، چندستونی می‌شوند تا هیچ نوار اسکرولی فضا نگیرد */
+  .select-menu[data-columns] {
+    display: grid;
+    gap: 0.12rem;
+    width: min(21rem, 86vw);
+    max-width: none;
+  }
+  .select-menu[data-columns="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(17rem, 86vw);
+  }
+  .select-menu[data-columns="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: min(21rem, 86vw);
+  }
+  .select-menu[data-columns="4"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: min(24rem, 86vw);
+  }
+  .select-menu[data-columns] .select-option {
+    padding-inline: 0.55rem;
+    gap: 0.25rem;
+  }
+  .select-option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    border-radius: var(--r-inner);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--type-xs);
+    font-weight: var(--weight-medium);
+    line-height: 1.45;
+    text-align: right;
+    cursor: pointer;
+    transition:
+      background 0.12s ease,
+      color 0.12s ease;
+  }
+  .select-option-active {
+    background: var(--surface-2);
+  }
+  .select-option-selected {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    font-weight: 700;
+  }
+
+  /* ---------- چک‌باکس و سوییچ سفارشی ---------- */
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 1.5rem;
+    cursor: pointer;
+    color: var(--text);
+    user-select: none;
+  }
+  .checkbox-row:has(input[role="switch"]) {
+    align-items: flex-start;
+  }
+  .checkbox-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.12rem;
+    height: 1.12rem;
+    flex-shrink: 0;
+    border-radius: var(--r-xs);
+    border: 1.5px solid var(--border-strong);
+    background: var(--surface);
+    color: transparent;
+    transition:
+      background 0.16s ease,
+      border-color 0.16s ease,
+      box-shadow 0.16s ease;
+  }
+  .checkbox-box > svg {
+    transform: scale(0.4);
+    opacity: 0;
+    transition:
+      transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+      opacity 0.12s ease;
+  }
+  .checkbox-row input:checked + .checkbox-box {
+    background: linear-gradient(135deg, #5d9dff, #4f46e5);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 5px 12px -5px
+      color-mix(in srgb, var(--accent) 80%, transparent);
+  }
+  .checkbox-row input:checked + .checkbox-box > svg {
+    transform: scale(1);
+    opacity: 1;
+  }
+  .checkbox-row input:focus-visible + .checkbox-box,
+  .checkbox-row input:focus-visible + .switch-track {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .checkbox-row:hover .checkbox-box {
+    border-color: var(--accent);
+  }
+  .switch-track {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    width: 2.35rem;
+    height: 1.35rem;
+    padding: 0.16rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-3);
+    transition:
+      background 0.2s ease,
+      border-color 0.2s ease;
+  }
+  .switch-thumb {
+    width: 0.95rem;
+    height: 0.95rem;
+    border-radius: 999px;
+    background: var(--muted);
+    transition:
+      transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+      background 0.2s ease;
+  }
+  .checkbox-row input:checked + .switch-track {
+    background: linear-gradient(135deg, #5d9dff, #8b5cf6);
+    border-color: transparent;
+  }
+  .checkbox-row input:checked + .switch-track .switch-thumb {
+    transform: translateX(-1rem);
+    background: #fff;
+  }
+
+  /* ---------- چیپ‌ها و نشان‌ها (چند ورینت رنگی + تراز عمودی درست) ---------- */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.28rem;
+    min-height: var(--badge-h);
+    padding: 0.18rem var(--badge-px) 0.09rem;
+    border-radius: var(--r-pill);
+    border: 1px solid transparent;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: var(--badge-text);
+    font-weight: var(--weight-semibold);
+    line-height: 1.1;
+    white-space: nowrap;
+    vertical-align: middle;
+    text-decoration: none;
+    flex-shrink: 0;
+    max-width: 100%;
+  }
+  .badge > svg {
+    flex-shrink: 0;
+  }
+  .badge-sm {
+    min-height: var(--badge-h-sm);
+    padding: 0.14rem var(--badge-px-sm) 0.06rem;
+    border-radius: var(--r-pill);
+    font-size: var(--badge-text-sm);
+    gap: 0.2rem;
+  }
+  .badge-brand {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    border-color: color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+  .badge-violet {
+    background: var(--violet-soft);
+    color: var(--violet-strong);
+    border-color: color-mix(in srgb, var(--violet) 22%, transparent);
+  }
+  .badge-emerald {
+    background: var(--emerald-soft);
+    color: var(--emerald-strong);
+    border-color: color-mix(in srgb, var(--emerald) 22%, transparent);
+  }
+  .badge-gold {
+    background: var(--gold-soft);
+    color: var(--gold-strong);
+    border-color: color-mix(in srgb, var(--gold) 24%, transparent);
+  }
+  .badge-rose {
+    background: var(--rose-soft);
+    color: var(--rose-strong);
+    border-color: color-mix(in srgb, var(--rose) 24%, transparent);
+  }
+  .badge-outline {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--muted);
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.32rem;
+    min-height: var(--chip-h-md);
+    padding: 0.27rem var(--chip-px-md) 0.17rem;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--surface) 86%, var(--surface-2));
+    color: var(--muted);
+    font-family: inherit;
+    font-size: var(--chip-text-md);
+    font-weight: var(--weight-semibold);
+    line-height: 1.1;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+    flex-shrink: 0;
+    max-width: 100%;
+    min-width: 0;
+    transition:
+      transform var(--motion-fast) var(--ease-out),
+      background var(--motion-fast) ease,
+      border-color var(--motion-fast) ease,
+      color var(--motion-fast) ease,
+      box-shadow var(--motion-fast) ease;
+  }
+  .chip > svg {
+    flex-shrink: 0;
+  }
+  /* اندازه‌های استاندارد چیپ: xs برای فیلترها، sm برای پیشنهادها، md پیش‌فرض */
+  .chip-xs {
+    min-height: var(--chip-h-xs);
+    padding: 0.17rem var(--chip-px-xs) 0.09rem;
+    border-radius: var(--r-pill);
+    font-size: var(--chip-text-xs);
+    gap: 0.22rem;
+  }
+  .chip-sm {
+    min-height: var(--chip-h-sm);
+    padding: 0.23rem var(--chip-px-sm) 0.13rem;
+    border-radius: var(--r-pill);
+    font-size: var(--chip-text-sm);
+    gap: 0.28rem;
+  }
+  .chip > span.truncate {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chip:hover {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+    color: var(--text);
+    background: var(--surface);
+  }
+  .chip:active {
+    transform: scale(0.97);
+  }
+  .chip-brand {
+    color: var(--accent-strong);
+    background: var(--accent-soft);
+    border-color: color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  .chip-brand:hover {
+    color: var(--accent-strong);
+    border-color: var(--accent);
+  }
+  .chip-violet {
+    color: var(--violet-strong);
+    background: var(--violet-soft);
+    border-color: color-mix(in srgb, var(--violet) 24%, transparent);
+  }
+  .chip-violet:hover {
+    color: var(--violet-strong);
+    border-color: var(--violet);
+  }
+  .chip-emerald {
+    color: var(--emerald-strong);
+    background: var(--emerald-soft);
+    border-color: color-mix(in srgb, var(--emerald) 24%, transparent);
+  }
+  .chip-emerald:hover {
+    color: var(--emerald-strong);
+    border-color: var(--emerald);
+  }
+  .chip-gold {
+    color: var(--gold-strong);
+    background: var(--gold-soft);
+    border-color: color-mix(in srgb, var(--gold) 26%, transparent);
+  }
+  .chip-gold:hover {
+    color: var(--gold-strong);
+    border-color: var(--gold);
+  }
+  .chip-active {
+    box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, currentColor 20%, transparent);
+  }
+  .chip-on {
+    background: linear-gradient(135deg, #5d9dff, #3b82f6);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 7px 16px -10px
+      color-mix(in srgb, var(--accent) 90%, transparent);
+  }
+  .chip-on:hover {
+    color: #fff;
+    border-color: transparent;
+    background: linear-gradient(135deg, #6eaaff, #4c8dff);
+  }
+  .chip-on-violet {
+    background: linear-gradient(135deg, #a78bfa, #7c3aed);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 7px 16px -10px rgb(124 58 237 / 0.65);
+  }
+  .chip-on-violet:hover {
+    color: #fff;
+    border-color: transparent;
+    background: linear-gradient(135deg, #b6a0ff, #8b5cf6);
+  }
+  .chip-on-emerald {
+    background: linear-gradient(135deg, #34d399, #059669);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 7px 16px -10px rgb(5 150 105 / 0.6);
+  }
+  .chip-on-emerald:hover {
+    color: #fff;
+    border-color: transparent;
+    background: linear-gradient(135deg, #4fe0b0, #0ea576);
+  }
+  .chip-on-gold {
+    background: linear-gradient(135deg, #f6b94a, #e08a0b);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 7px 16px -10px rgb(224 138 11 / 0.55);
+  }
+  .chip-on-gold:hover {
+    color: #fff;
+    border-color: transparent;
+    background: linear-gradient(135deg, #fbc65e, #eda01c);
+  }
+  /* فیلترها همیشه از اندازهٔ xs استفاده می‌کنند تا فشرده و تمیز بمانند */
+  .filter-chip {
+    min-height: var(--chip-h-xs);
+    padding: 0.17rem var(--chip-px-xs) 0.09rem;
+    border-radius: var(--r-pill);
+    font-size: var(--chip-text-xs);
+    gap: 0.22rem;
+  }
+  .chip-on.filter-chip,
+  .chip-on-violet.filter-chip,
+  .chip-on-emerald.filter-chip,
+  .chip-on-gold.filter-chip {
+    box-shadow: 0 4px 10px -8px rgb(0 0 0 / 0.45);
+  }
+  .chip-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.35rem;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 1.85rem;
+    overflow-x: auto;
+    padding-bottom: 0.05rem;
+    scrollbar-width: none;
+  }
+  .chip-row::-webkit-scrollbar {
+    display: none;
+  }
+  .chip-row-center {
+    justify-content: safe center;
+  }
+  .chip-row-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex-shrink: 0;
+    white-space: nowrap;
+    max-width: none;
+    font-size: var(--type-xs);
+    font-weight: var(--weight-semibold);
+    line-height: 1.2;
+    color: var(--muted);
+  }
+  /* ردیف‌های افقی با محوشدگی لبه به‌جای برش ناگهانی */
+  .fade-scroll {
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .fade-scroll::-webkit-scrollbar {
+    display: none;
+  }
+  .fade-scroll[data-fade-end="true"] {
+    -webkit-mask-image: linear-gradient(
+      to left,
+      #000 calc(100% - 28px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to left,
+      #000 calc(100% - 28px),
+      transparent 100%
+    );
+  }
+  .fade-scroll[data-fade-start="true"] {
+    -webkit-mask-image: linear-gradient(
+      to left,
+      transparent 0,
+      #000 28px,
+      #000 100%
+    );
+    mask-image: linear-gradient(to left, transparent 0, #000 28px, #000 100%);
+  }
+  .fade-scroll[data-fade-start="true"][data-fade-end="true"] {
+    -webkit-mask-image: linear-gradient(
+      to left,
+      transparent 0,
+      #000 28px,
+      #000 calc(100% - 28px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to left,
+      transparent 0,
+      #000 28px,
+      #000 calc(100% - 28px),
+      transparent 100%
+    );
+  }
+  .search-quick-filters {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+  }
+  .search-quick-head {
+    display: flex;
+    min-height: 1.5rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .search-quick-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    white-space: nowrap;
+    font-size: var(--type-xs);
+    font-weight: var(--weight-semibold);
+    color: var(--muted);
+  }
+  .search-quick-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2) var(--space-3);
+  }
+  .search-quick-item {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.28rem;
+  }
+  .search-quick-caption {
+    display: flex;
+    align-items: center;
+    gap: 0.28rem;
+    padding-inline: 0.35rem;
+    white-space: nowrap;
+    font-size: 10.5px;
+    font-weight: var(--weight-semibold);
+    line-height: 1.4;
+    color: var(--muted);
+  }
+  .search-quick-caption > .icon {
+    color: var(--muted);
+  }
+  .search-quick-input {
+    width: 100%;
+    border-radius: var(--r-pill);
+    font-size: var(--type-xs);
+    text-align: right;
+  }
+  .search-quick-input::placeholder {
+    text-align: right;
+  }
+  @media (min-width: 640px) {
+    .search-quick-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1400px) {
+    .search-quick-grid {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+  .search-suggest-area {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 0.35rem;
+    width: 100%;
+    min-width: 0;
+    min-height: 4.15rem;
+    margin-top: 0.8rem;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--accent-strong);
+    background: var(--accent-soft);
+    border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+    padding: 0.3rem 0.64rem;
+    border-radius: var(--r-pill);
+  }
+
+  /* ---------- ناوبری ---------- */
+  .nav-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    border-radius: var(--r-pill);
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--type-sm);
+    font-weight: var(--weight-medium);
+    color: var(--muted);
+    text-decoration: none;
+    transition:
+      background var(--motion-fast) ease,
+      color var(--motion-fast) ease;
+  }
+  .nav-item:hover {
+    background: color-mix(in srgb, var(--surface-2) 75%, transparent);
+    color: var(--text);
+  }
+  .nav-item-active {
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--accent) 15%, transparent),
+      color-mix(in srgb, var(--surface-2) 82%, transparent)
+    );
+    color: var(--text);
+    font-weight: 700;
+  }
+  .nav-item-bar {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    height: 1.15rem;
+    width: 3px;
+    transform: translateY(-50%);
+    border-radius: var(--r-pill);
+    background: linear-gradient(180deg, var(--accent), var(--violet));
+  }
+  .segmented {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    margin: 0;
+    min-inline-size: 0;
+    padding: 0.2rem;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+  .segmented-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0.36rem var(--space-3) 0.26rem;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: var(--type-xs);
+    font-weight: var(--weight-semibold);
+    line-height: 1.15;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background var(--motion-fast) ease,
+      color var(--motion-fast) ease,
+      box-shadow var(--motion-fast) ease;
+  }
+  .segmented-item:hover {
+    color: var(--text);
+  }
+  .segmented-item[data-active="true"] {
+    color: #fff;
+    background: linear-gradient(135deg, #5d9dff, #3b82f6);
+    box-shadow: 0 5px 12px -7px
+      color-mix(in srgb, var(--accent) 85%, transparent);
+  }
+
+  /* ---------- تایپوگرافی ---------- */
+  .font-display {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+  .muted {
+    color: var(--muted);
+  }
+  .link {
+    color: var(--accent-strong);
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+  .link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .divider {
+    border-color: var(--border);
+  }
+  .section-title {
+    font-family: var(--font-display);
+    font-size: var(--type-xl);
+    font-weight: var(--weight-bold);
+    line-height: 1.6;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  /* ترتیب صحیح متن‌های ترکیبی فارسی/انگلیسی (پرانتز و علامت‌ها) با حفظ راست‌چین بودن بلوک */
+  .text-bidi {
+    unicode-bidi: plaintext;
+    text-align: right;
+  }
+  .prose-fa {
+    line-height: 2.05;
+    font-size: 0.9rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* ---------- بردکرامب ---------- */
+  .topline {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+  .topline a {
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.15s;
+  }
+  .topline a:hover {
+    color: var(--text);
+  }
+
+  /* ---------- جداول داده ---------- */
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: var(--r-card);
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+  table.data {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+  table.data th {
+    text-align: right;
+    font-weight: 600;
+    color: var(--muted);
+    font-size: 0.7rem;
+    letter-spacing: 0.02em;
+    padding: 0.7rem 0.9rem;
+    background: color-mix(in srgb, var(--surface-2) 72%, transparent);
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+  }
+  table.data td {
+    padding: 0.7rem 0.9rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  table.data tbody tr:last-child td {
+    border-bottom: none;
+  }
+  table.data tbody tr {
+    transition: background 0.12s ease;
+  }
+  table.data tbody tr:hover {
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+  }
+
+  /* ---------- انیمیشن‌ها ---------- */
+  .rise {
+    animation: rise 0.38s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .route-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 150;
+    height: 3px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .route-progress[data-phase="active"],
+  .route-progress[data-phase="done"] {
+    opacity: 1;
+  }
+  .route-progress-bar {
+    display: block;
+    height: 100%;
+    width: 0;
+    margin-inline-start: auto;
+    border-radius: 999px 0 0 999px;
+    background: linear-gradient(
+      90deg,
+      var(--accent),
+      var(--violet),
+      var(--emerald)
+    );
+    box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 65%, transparent);
+  }
+  .route-progress[data-phase="active"] .route-progress-bar {
+    width: 78%;
+    transition: width 8s cubic-bezier(0.05, 0.7, 0.15, 1);
+  }
+  .route-progress[data-phase="done"] .route-progress-bar {
+    width: 100%;
+    transition: width 0.22s ease-out;
+  }
+  /* ---------- تولتیپ و توست ---------- */
+  .tooltip {
+    position: fixed;
+    z-index: 120;
+    max-width: min(19rem, 82vw);
+    padding: 0.4rem 0.64rem;
+    border-radius: var(--r-inner);
+    background: #0b1220;
+    color: #f8fafc;
+    border: 1px solid rgb(255 255 255 / 0.12);
+    box-shadow: 0 14px 30px -12px rgb(0 0 0 / 0.75);
+    font-size: 0.68rem;
+    font-weight: 500;
+    line-height: 1.7;
+    text-align: right;
+    pointer-events: none;
+    transition: opacity 0.12s ease;
+    animation: tooltip-in var(--motion-fast) var(--ease-out);
+  }
+  .toast-viewport {
+    position: fixed;
+    z-index: 130;
+    left: 1rem;
+    bottom: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: min(22rem, calc(100vw - 2rem));
+    pointer-events: none;
+  }
+  .toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding: 0.72rem 0.8rem;
+    border-radius: var(--r-card);
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-lg);
+    animation: toast-in var(--motion-base) var(--ease-out);
+  }
+  .toast-icon {
+    flex-shrink: 0;
+    margin-top: 0.2rem;
+  }
+  .toast-success {
+    border-color: color-mix(in srgb, var(--emerald) 42%, var(--border));
+  }
+  .toast-success .toast-icon {
+    color: var(--emerald);
+  }
+  .toast-error {
+    border-color: color-mix(in srgb, var(--rose) 42%, var(--border));
+  }
+  .toast-error .toast-icon {
+    color: var(--rose);
+  }
+  .toast-info {
+    border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
+  }
+  .toast-info .toast-icon {
+    color: var(--accent);
+  }
+  .toast-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    flex-shrink: 0;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition:
+      background 0.14s ease,
+      color 0.14s ease;
+  }
+  .toast-close:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  /* ---------- الگوها و تزئینات ---------- */
+  /* شبکهٔ مهندسی/نقشهٔ آبی + هالهٔ نور برای کارت جست‌وجو (بدون نقش‌مایهٔ مذهبی) */
+  .hero-pattern {
+    background-image:
+      radial-gradient(
+        620px 220px at 82% 0%,
+        color-mix(in srgb, var(--accent) 30%, transparent),
+        transparent 72%
+      ),
+      linear-gradient(
+        color-mix(in srgb, var(--text) 8%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--text) 8%, transparent) 1px,
+        transparent 1px
+      );
+    background-size:
+      100% 100%,
+      34px 34px,
+      34px 34px;
+    mask-image: radial-gradient(
+      ellipse 92% 100% at 76% 0%,
+      #000 12%,
+      transparent 84%
+    );
+    opacity: 0.95;
+  }
+  /* قاب کتاب: لبهٔ چپ (عطف) گردتر و نرم‌تر از لبهٔ راست (صفحات) تا شکل جلد واقعی بگیرد */
+  .book-frame {
+    position: relative;
+    overflow: hidden;
+    background: var(--surface-2);
+    border-radius: var(--cover-radius-left) var(--cover-radius-right)
+      var(--cover-radius-right) var(--cover-radius-left);
+    box-shadow:
+      0 14px 30px -18px rgb(0 0 0 / 0.7),
+      0 1px 0 rgb(255 255 255 / 0.04) inset;
+  }
+  .book-frame::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow:
+      inset 12px 0 16px -12px rgb(0 0 0 / 0.55),
+      inset 3px 0 0 rgb(255 255 255 / 0.06),
+      inset -2px 0 5px -3px rgb(0 0 0 / 0.38);
+    pointer-events: none;
+  }
+
+  .cover-stage {
+    padding: 0.35rem 0.35rem 0.65rem;
+    border-radius: var(--r-card);
+    background:
+      radial-gradient(
+        80% 60% at 30% 15%,
+        color-mix(in srgb, var(--accent) 16%, transparent),
+        transparent 70%
+      ),
+      color-mix(in srgb, var(--surface-2) 65%, var(--surface));
+    border: 1px solid var(--border);
+  }
+
+  /* ---------- کاور با افکت بلور-اپ ---------- */
+  .cover-box {
+    background: linear-gradient(135deg, #1c2740, #151922 55%, #221c33);
+  }
+  :root:not(.dark) .cover-box {
+    background: linear-gradient(135deg, #dbe7fb, #eef1f6 55%, #e7defa);
+  }
+  .cover-shimmer {
+    background: linear-gradient(
+      100deg,
+      transparent 30%,
+      color-mix(in srgb, #fff 24%, transparent) 50%,
+      transparent 70%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.6s infinite linear;
+    transition: opacity 0.45s ease;
+  }
+  .cover-error .cover-shimmer {
+    animation: none;
+    opacity: 0;
+  }
+  .cover-box:has(.cover-img.is-loaded) .cover-shimmer {
+    opacity: 0;
+  }
+  .cover-img {
+    opacity: 0.55;
+    filter: blur(18px) saturate(1.25);
+    transform: scale(1.1);
+    transition:
+      opacity 0.5s ease,
+      filter 0.8s ease,
+      transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .cover-img.is-loaded {
+    opacity: 1;
+    filter: blur(0) saturate(1);
+    transform: scale(1);
+  }
+
+  /* ---------- اسکرول‌بار ---------- */
+  /* اسکرول‌بارهای داخلی هم نوار فضاگیر ندارند؛ اسکرول با چرخ ماوس/لمس انجام می‌شود */
+  .scroll-thin {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .scroll-thin::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  /* اسکرول‌بار شناور صفحه: تقریباً نامرئی؛ فقط یک دستگیرهٔ نازک و خاکستری بی‌رنگ هنگام اسکرول */
+  .overlay-scrollbar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 60;
+    width: 10px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--motion-base) var(--ease-out);
+  }
+  .overlay-scrollbar[data-visible="true"] {
+    opacity: 1;
+  }
+  .overlay-scrollbar-thumb {
+    position: absolute;
+    top: 0;
+    left: 3px;
+    width: 4px;
+    border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--muted) 34%, transparent);
+    pointer-events: none;
+    transition:
+      width var(--motion-fast) var(--ease-out),
+      left var(--motion-fast) var(--ease-out),
+      background var(--motion-fast) ease;
+    will-change: transform;
+  }
+  .overlay-scrollbar[data-visible="true"] .overlay-scrollbar-thumb {
+    pointer-events: auto;
+  }
+  .overlay-scrollbar[data-visible="true"] .overlay-scrollbar-thumb:hover,
+  .overlay-scrollbar[data-visible="true"][data-dragging="true"]
+    .overlay-scrollbar-thumb {
+    left: 2px;
+    width: 6px;
+    background: color-mix(in srgb, var(--muted) 54%, transparent);
+  }
+  .overlay-scrollbar[data-dragging="true"] .overlay-scrollbar-thumb {
+    transition: none;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.7);
+  }
+  60% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes tooltip-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 640px) {
+  .toast-viewport {
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .cover-img {
+    transition: none;
+    filter: none;
+    transform: none;
+  }
+}

@@ -1,0 +1,11 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "نشانک‌ها" };
+
+export default function BookmarksLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return children;
+}
