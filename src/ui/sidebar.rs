@@ -5,8 +5,8 @@ use crate::core::format::{format_bytes, format_number};
 use crate::ui::components::{Variant, apply_variant, progress_bar};
 use crate::ui::icons;
 use crate::ui::theme::{
-    CTRL_LG, CTRL_SM, ICON_SM, Palette, PROGRESS_H, SIDEBAR_W, TOPBAR_H, body, display, medium,
-    mono, sp,
+    CTRL_LG, CTRL_SM, ICON_MD, ICON_SM, Palette, PROGRESS_H, SIDEBAR_RAIL_W, SIDEBAR_W, TOPBAR_H,
+    body, display, medium, mono, sp,
 };
 
 struct NavItem {
@@ -54,6 +54,169 @@ fn nav_entry(item: &NavItem, active: bool, pal: &Palette) -> El {
             .grow(1.0)
             .align(Align::Start),
     )
+}
+
+fn sidebar_toggle(pal: &Palette, expanded: bool) -> El {
+    let label = if expanded {
+        "جمع‌کردن نوار کناری"
+    } else {
+        "بازکردن نوار کناری"
+    };
+    apply_variant(
+        el()
+            .key("sidebar-toggle")
+            .role("button")
+            .label(label)
+            .help(label)
+            .focusable(true)
+            .size(CTRL_SM, CTRL_SM)
+            .center(),
+        Variant::Ghost,
+        false,
+        pal,
+    )
+    .on_press(|st: &mut State| st.toggle_sidebar())
+    .child(icon(&icons::SIDEBAR_PANEL, ICON_SM).color(pal.muted.mix(pal.text, 0.15)))
+}
+
+fn rail_nav_entry(item: &NavItem, active: bool, pal: &Palette) -> El {
+    let page = item.page;
+    let variant = if active { Variant::Subtle } else { Variant::Ghost };
+    apply_variant(
+        el()
+            .key(format!("rail-nav-{:?}", item.page))
+            .role("button")
+            .label(item.label)
+            .help(item.label)
+            .focusable(true)
+            .size(CTRL_LG, CTRL_LG)
+            .center(),
+        variant,
+        active,
+        pal,
+    )
+    .on_press(move |st: &mut State| {
+        st.navigate(page);
+        if page == Page::Latest && !matches!(st.latest, LoadState::Ready(_)) {
+            st.load_latest(st.latest_page.max(1));
+        }
+        if page == Page::Settings && !st.status.attempted && !st.status.loading {
+            st.refresh_probe();
+        }
+    })
+    .child(
+        icon(item.icon, ICON_MD).color(if active {
+            pal.brand
+        } else {
+            pal.muted.mix(pal.text, 0.25)
+        }),
+    )
+}
+
+fn rail_ai_status(s: &State, pal: &Palette) -> El {
+    let model = s.core.model_status();
+    let ai = s.core.ai_status();
+    let (color, label) = if model.state != "ready" {
+        match model.state.as_str() {
+            "downloading" => (
+                pal.gold,
+                format!(
+                    "دریافت مدل‌های هوش مصنوعی · {}٪",
+                    format_number(model.percent().round() as u64)
+                ),
+            ),
+            "checking" => (pal.gold, "بررسی مدل‌ها…".to_string()),
+            "error" => (pal.rose, "دانلود مدل ناموفق بود".to_string()),
+            _ => (pal.muted, "آماده‌سازی مدل‌ها".to_string()),
+        }
+    } else {
+        match ai.state.as_str() {
+            "ready" => (pal.emerald, "هوش مصنوعی محلی آماده".to_string()),
+            "loading" => (pal.gold, "بارگذاری مدل‌ها…".to_string()),
+            "error" => (pal.rose, "خطای مدل هوش مصنوعی".to_string()),
+            _ => (pal.muted, "در انتظار بارگذاری مدل‌ها".to_string()),
+        }
+    };
+    el()
+        .key("rail-ai-status")
+        .size(CTRL_SM, CTRL_SM)
+        .center()
+        .help(label)
+        .child(el().size(sp(1.5), sp(1.5)).fill(color))
+}
+
+fn sidebar_rail(s: &State, pal: &Palette) -> El {
+    let item = |page: Page, label: &'static str, icon: &'static rune::Icon| NavItem { page, label, icon };
+    let settings = NavItem {
+        page: Page::Settings,
+        label: "تنظیمات",
+        icon: &icons::SETTINGS,
+    };
+    col()
+        .key("sidebar")
+        .w(SIDEBAR_RAIL_W)
+        .h_full()
+        .min_h(0.0)
+        .fill(pal.sidebar)
+        .gap(sp(0.0))
+        .child(
+            row()
+                .key("sidebar-head")
+                .w_full()
+                .h(TOPBAR_H)
+                .center()
+                .border_sides([0.0, 0.0, 1.0, 0.0], pal.border)
+                .child(sidebar_toggle(pal, false)),
+        )
+        .child(
+            col()
+                .key("rail-scroll")
+                .w_full()
+                .grow(1.0)
+                .min_h(0.0)
+                .shrink()
+                .scroll(ScrollSpec { stick_bottom: false })
+                .center_y()
+                .gap(sp(1.0))
+                .py(sp(1.5))
+                .child(rail_nav_entry(
+                    &item(Page::Home, "خانه", &icons::HOME),
+                    s.page == Page::Home,
+                    pal,
+                ))
+                .child(rail_nav_entry(
+                    &item(Page::Latest, "تازه‌ترین‌ها", &icons::CLOCK),
+                    s.page == Page::Latest,
+                    pal,
+                ))
+                .child(rail_nav_entry(
+                    &item(Page::ForYou, "پیشنهاد هوشمند", &icons::SPARKLE),
+                    s.page == Page::ForYou,
+                    pal,
+                ))
+                .child(el().key("rail-group-gap").w_full().h(sp(2.0)))
+                .child(rail_nav_entry(
+                    &item(Page::Bookmarks, "نشان‌شده‌ها", &icons::BOOKMARK),
+                    s.page == Page::Bookmarks,
+                    pal,
+                ))
+                .child(rail_nav_entry(
+                    &item(Page::Batch, "جست‌وجوی دسته‌ای", &icons::LIST),
+                    s.page == Page::Batch,
+                    pal,
+                )),
+        )
+        .child(
+            col()
+                .key("rail-footer")
+                .w_full()
+                .center_y()
+                .gap(sp(2.0))
+                .py(sp(2.0))
+                .border_sides([1.0, 0.0, 0.0, 0.0], pal.border)
+                .child(rail_ai_status(s, pal))
+                .child(rail_nav_entry(&settings, s.page == Page::Settings, pal)),
+        )
 }
 
 fn nav_group(label: &str, items: &[NavItem], s: &State, pal: &Palette, first: bool) -> El {
@@ -302,6 +465,9 @@ fn update_footer(s: &State, pal: &Palette) -> El {
 }
 
 pub fn sidebar(s: &State, pal: &Palette) -> El {
+    if !s.sidebar_open {
+        return sidebar_rail(s, pal);
+    }
     let groups = [
         (
             "مرور",
@@ -381,22 +547,7 @@ pub fn sidebar(s: &State, pal: &Palette) -> El {
                 .center_y()
                 .justify_end()
                 .border_sides([0.0, 0.0, 1.0, 0.0], pal.border)
-                .child(
-                    el()
-                        .key("sidebar-collapse")
-                        .role("button")
-                        .label("جمع‌کردن نوار کناری")
-                        .help("جمع‌کردن نوار کناری")
-                        .focusable(true)
-                        .size(CTRL_SM, CTRL_SM)
-                        .center()
-                        .fill(Color::TRANSPARENT)
-                        .hover_fill(pal.surface2.mix(pal.bg, 0.35))
-                        .press_scale(0.97)
-                        .focus_ring(2.0, 2.0, pal.brand)
-                        .on_press(|st: &mut State| st.toggle_sidebar())
-                        .child(icon(&icons::SIDEBAR_PANEL, ICON_SM).color(pal.muted.mix(pal.text, 0.15))),
-                ),
+                .child(sidebar_toggle(pal, true)),
         )
         .child(
             col()

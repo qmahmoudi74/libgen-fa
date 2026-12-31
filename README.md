@@ -71,7 +71,7 @@ cargo run -- --list-scenes
 
 | متغیر | پیش‌فرض | توضیح |
 |---|---|---|
-| `LIBGEN_BASE_URL` | `https://libgen.la` | آدرس پایهٔ لایبجن |
+| `LIBGEN_BASE_URL` | `https://libgen.li` | آدرس پایهٔ لایبجن (آینهٔ اصلی طبق `libgen.help`) |
 | `LIBGEN_MODEL_CACHE` | پوشهٔ دادهٔ برنامه + `models/huggingface` | مسیر کش مدل‌ها |
 | `LIBGEN_MODEL_ENDPOINT` یا `HF_ENDPOINT` | `https://huggingface.co` | آینهٔ دانلود مدل‌ها |
 | `LIBGEN_FA_DATA_DIR` | `%APPDATA%\libgen-fa` / `~/Library/Application Support/libgen-fa` / `~/.local/share/libgen-fa` | پوشهٔ داده (تنظیمات، نشان‌شده‌ها، مدل‌ها) |

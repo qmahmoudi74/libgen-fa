@@ -18,6 +18,8 @@ pub const R_INNER: f32 = 0.0;
 
 // چیدمان اصلی
 pub const SIDEBAR_W: f32 = sp(56.0);
+/// عرض سایدبار جمع‌شده (حالت ریل آیکونی)؛ ۵۶ = ۱۴ × ۴.
+pub const SIDEBAR_RAIL_W: f32 = sp(14.0);
 pub const TITLEBAR_H: f32 = sp(9.5);
 pub const TOPBAR_H: f32 = sp(10.0);
 /// ستون اصلی صفحه حداکثر ۷۶۸ پیکسل؛ در پنجره‌های عریض وسط‌چین می‌شود.

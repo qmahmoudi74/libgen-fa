@@ -167,7 +167,7 @@ fn download_indicator(s: &State, pal: &Palette) -> El {
 
 fn topbar(s: &State, pal: &Palette) -> El {
     let theme_icon = if s.dark { &icons::SUN } else { &icons::MOON };
-    let mut actions = row()
+    let actions = row()
         .key("topbar-actions")
         .gap(sp(1.0))
         .center_y()
@@ -183,21 +183,6 @@ fn topbar(s: &State, pal: &Palette) -> El {
                 crate::core::storage::save_preferences(&st.prefs);
             },
         ));
-    // وقتی سایدبار بسته است، دکمهٔ بازکردن در کنار سایر ابزارهای نوار بالا (سمت چپ) می‌نشیند،
-    // نه کنار عنوان صفحه؛ بنابراین شبیه دکمهٔ بازگشت دیده نمی‌شود.
-    if !s.sidebar_open {
-        actions = actions.child(
-            icon_button(
-                "sidebar-open",
-                "بازکردن نوار کناری",
-                &icons::SIDEBAR_PANEL,
-                pal,
-                false,
-                |st: &mut State| st.toggle_sidebar(),
-            )
-            .help("بازکردن نوار کناری"),
-        );
-    }
     row()
         .key("topbar")
         .w_full()
@@ -255,17 +240,14 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
         .min_h(0.0)
         .dir(Direction::Rtl)
         .fill(pal.bg);
-    if s.sidebar_open {
-        body = body.child(sidebar::sidebar(s, &pal));
-        // جداکنندهٔ عمودی صریح بین سایدبار و ستون اصلی (۱px، از همان توکن خط مویی).
-        body = body.child(
-            el()
-                .key("sidebar-divider")
-                .w(sp(0.25))
-                .h_full()
-                .fill(pal.border),
-        );
-    }
+    body = body.child(sidebar::sidebar(s, &pal));
+    body = body.child(
+        el()
+            .key("sidebar-divider")
+            .w(sp(0.25))
+            .h_full()
+            .fill(pal.border),
+    );
     let main = col()
         .key("main")
         .grow(1.0)

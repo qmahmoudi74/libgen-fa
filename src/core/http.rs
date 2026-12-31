@@ -5,22 +5,25 @@ use std::time::{Duration, Instant};
 
 use super::format::clean;
 
+/// ترتیب آینه‌ها بر اساس فهرست libgen.help: ابتدا آینهٔ اصلی (li) و سپس آینه‌های جایگزین.
 pub const STATIC_MIRRORS: &[&str] = &[
-    "https://libgen.la",
+    "https://libgen.li",
     "https://libgen.gl",
     "https://libgen.vg",
     "https://libgen.bz",
-    "https://libgen.li",
-    "https://libgen.rs",
+    "https://libgen.la",
     "https://libgen.is",
+    "https://libgen.rs",
     "https://libgen.st",
 ];
 
+/// همان API ای که https://libgen.help/ برای نمایش وضعیت آینه‌ها استفاده می‌کند.
 const MIRROR_STATUS_URL: &str = "https://libgen.help/api/mirror-status";
-const MIRROR_TTL: Duration = Duration::from_secs(60);
 const COOLDOWN: Duration = Duration::from_secs(180);
 const HEDGE_DELAY_MS: u64 = 900;
-const HEDGE_MAX: usize = 4;
+/// همهٔ آینه‌های زنده (اصلی + جایگزین‌ها) امتحان می‌شوند؛ قبلاً سقف ۴ آینه باعث می‌شد
+/// libgen.li (آینهٔ اصلی) به‌خاطر پاسخ‌زمان بیشتر هرگز امتحان نشود.
+const HEDGE_MAX: usize = 6;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(12);
 const TEXT_CACHE_LIMIT: usize = 240;
 
@@ -49,7 +52,6 @@ impl MirrorInfo {
 #[derive(Clone, Debug)]
 struct Snapshot {
     mirrors: Vec<MirrorInfo>,
-    fetched_at: Instant,
     source_ok: bool,
     checked_at: Option<String>,
 }
@@ -97,7 +99,7 @@ impl HttpCore {
             .ok()
             .map(|s| s.trim().trim_end_matches('/').to_string())
             .filter(|s| !s.is_empty())
-            .unwrap_or_else(|| "https://libgen.la".to_string());
+            .unwrap_or_else(|| "https://libgen.li".to_string());
         let client = reqwest::blocking::Client::builder()
             .user_agent("Mozilla/5.0 (compatible; libgen-fa/2.0; Rune)")
             .connect_timeout(Duration::from_secs(5))
@@ -223,15 +225,8 @@ impl HttpCore {
     }
 
     fn snapshot(&self, allow_fetch: bool) -> Snapshot {
-        if let Ok(guard) = self.snapshot.lock() {
-            if let Some(snapshot) = guard.as_ref() {
-                if snapshot.fetched_at.elapsed() < MIRROR_TTL {
-                    return snapshot.clone();
-                }
-            }
-        }
+        // فهرست آینه‌ها در هر درخواست از libgen.help تازه گرفته می‌شود؛ کش طولانی نداریم.
         if allow_fetch {
-            // جلوگیری از چند درخواست هم‌زمان برای به‌روزرسانی فهرست آینه‌ها
             let should_fetch = self
                 .refreshing
                 .lock()
@@ -250,13 +245,11 @@ impl HttpCore {
                     let snapshot = match result {
                         Ok((mirrors, checked_at)) => Snapshot {
                             mirrors,
-                            fetched_at: Instant::now(),
                             source_ok: true,
                             checked_at,
                         },
                         Err(_) => Snapshot {
                             mirrors: self.static_mirrors(),
-                            fetched_at: Instant::now(),
                             source_ok: false,
                             checked_at: None,
                         },
@@ -270,19 +263,23 @@ impl HttpCore {
                 if let Ok(mut flag) = self.refreshing.lock() {
                     *flag = false;
                 }
+            } else {
+                // درخواست هم‌زمان دیگری در حال گرفتن فهرست تازه است؛ کمی صبر می‌کنیم تا همان نتیجه را ببینیم.
+                for _ in 0..120 {
+                    if self.refreshing.lock().map(|flag| !*flag).unwrap_or(true) {
+                        break;
+                    }
+                    std::thread::sleep(Duration::from_millis(25));
+                }
             }
         }
         match self.snapshot.lock().ok().and_then(|g| g.clone()) {
             Some(snapshot) => snapshot,
-            None => {
-                let mirrors = self.static_mirrors();
-                Snapshot {
-                    mirrors,
-                    fetched_at: Instant::now() - MIRROR_TTL,
-                    source_ok: false,
-                    checked_at: None,
-                }
-            }
+            None => Snapshot {
+                mirrors: self.static_mirrors(),
+                source_ok: false,
+                checked_at: None,
+            },
         }
     }
 
@@ -318,6 +315,9 @@ impl HttpCore {
             };
             (
                 status_rank,
+                // آینهٔ اصلی (is_fallback=false) همیشه قبل از آینه‌های جایگزین می‌آید،
+                // حتی اگر پاسخ‌زمان اعلام‌شده‌اش کمی بیشتر باشد.
+                i32::from(m.is_fallback),
                 i32::from(m.failures > 0),
                 m.response_time.unwrap_or(9999),
             )
