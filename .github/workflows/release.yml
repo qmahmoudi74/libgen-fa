@@ -30,7 +30,7 @@ jobs:
             icon: assets/icon.ico
             formats: win-setup,win-zip
           - name: linux-x64
-            platform: ubuntu-22.04
+            platform: ubuntu-24.04
             icon: assets/icon.png
             formats: deb,appimage
           - name: macos-arm64
@@ -75,7 +75,7 @@ jobs:
         shell: bash
         run: |
           sudo apt-get update
-          sudo apt-get install -y libxkbcommon0 libwayland-client0 libxkbcommon-x11-0 mesa-vulkan-drivers libgtk-3-0 fuse libfuse2
+          sudo apt-get install -y libxkbcommon0 libwayland-client0 libxkbcommon-x11-0 mesa-vulkan-drivers libgtk-3-0
           curl -L --retry 3 -o "$RUNNER_TEMP/appimagetool.AppImage" \
             https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x "$RUNNER_TEMP/appimagetool.AppImage"
