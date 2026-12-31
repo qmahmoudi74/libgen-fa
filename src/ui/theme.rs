@@ -103,10 +103,11 @@ pub struct Palette {
 pub fn palette(dark: bool) -> Palette {
     if dark {
         let text = hexc("#f0f2f5");
+        let bg = hexc("#0a0b0e");
         Palette {
             dark: true,
-            bg: hexc("#0a0b0e"),
-            sidebar: hexc("#0d0f13"),
+            bg,
+            sidebar: bg,
             surface: hexc("#121419"),
             surface2: hexc("#191c22"),
             border: text.alpha(0.12),
@@ -127,10 +128,11 @@ pub fn palette(dark: bool) -> Palette {
         }
     } else {
         let text = hexc("#12151c");
+        let bg = hexc("#f3f4f7");
         Palette {
             dark: false,
-            bg: hexc("#f3f4f7"),
-            sidebar: hexc("#ffffff"),
+            bg,
+            sidebar: bg,
             surface: hexc("#ffffff"),
             surface2: hexc("#f1f3f6"),
             border: text.alpha(0.08),
