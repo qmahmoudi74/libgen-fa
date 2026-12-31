@@ -257,6 +257,14 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
         .fill(pal.bg);
     if s.sidebar_open {
         body = body.child(sidebar::sidebar(s, &pal));
+        // جداکنندهٔ عمودی صریح بین سایدبار و ستون اصلی (۱px، از همان توکن خط مویی).
+        body = body.child(
+            el()
+                .key("sidebar-divider")
+                .w(sp(0.25))
+                .h_full()
+                .fill(pal.border),
+        );
     }
     let main = col()
         .key("main")

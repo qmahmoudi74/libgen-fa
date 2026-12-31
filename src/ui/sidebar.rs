@@ -377,7 +377,6 @@ pub fn sidebar(s: &State, pal: &Palette) -> El {
         .h_full()
         .min_h(0.0)
         .fill(pal.sidebar)
-        .border_sides([0.0, 0.0, 0.0, 1.0], pal.border)
         .gap(0.0)
         .child(
             row()
