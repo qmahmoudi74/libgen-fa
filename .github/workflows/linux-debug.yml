@@ -1,0 +1,47 @@
+name: Linux bundle debug
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/linux-debug.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: .cache/huggingface
+          key: hf-models-v1-nllb-q8-minilm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libgtk-3-dev libssl-dev libfuse2 patchelf xdg-utils
+      - run: npm ci
+      - run: npm run ai:warm
+      - name: Disk before
+        run: df -h
+      - run: npm run prepare:tauri
+      - name: Disk after prepare
+        run: |
+          df -h
+          du -sh . .next node_modules src-tauri/resources/app src-tauri/binaries 2>/dev/null || true
+      - name: Build AppImage verbose
+        run: npx tauri build --verbose --bundles appimage
+      - name: Disk after
+        if: always()
+        run: df -h
