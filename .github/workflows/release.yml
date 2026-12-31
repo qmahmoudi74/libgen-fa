@@ -50,6 +50,23 @@ jobs:
       - name: Set release version
         run: python scripts/set-version.py "1.0.${{ github.run_number }}"
 
+      - name: Free disk space (macOS)
+        if: startsWith(matrix.name, 'macos')
+        shell: bash
+        run: |
+          df -h /
+          CURRENT_XCODE="$(xcode-select -p | sed 's#/Contents/Developer##')"
+          for app in /Applications/Xcode*.app; do
+            if [ "$app" != "$CURRENT_XCODE" ]; then
+              echo "Removing unused $app"
+              sudo rm -rf "$app" || true
+            fi
+          done
+          sudo rm -rf /Library/Developer/CoreSimulator/Caches/* 2>/dev/null || true
+          sudo rm -rf /Library/Developer/CoreSimulator/Images/* 2>/dev/null || true
+          sudo rm -rf ~/Library/Developer/Xcode/DerivedData/* 2>/dev/null || true
+          df -h /
+
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
 
