@@ -62,73 +62,179 @@ pub fn icon_el(glyph: &'static Icon, size: f32, color: Color) -> El {
     icon(glyph, size).color(color)
 }
 
+/// چهار حالت استاندارد عناصر تعاملی: توپر، دورخط‌دار، شبح و ملایم.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Variant {
+    Solid,
+    Outline,
+    Ghost,
+    Subtle,
+}
+
+#[derive(Clone, Copy)]
+pub struct VariantStyle {
+    pub fill: Color,
+    pub hover: Color,
+    pub press: Color,
+    pub fg: Color,
+    pub border: Color,
+    pub hover_border: Color,
+}
+
+/// رنگ‌های هر حالت را برمی‌گرداند تا همهٔ کنترل‌ها یک زبان بصری داشته باشند.
+pub fn variant_style(variant: Variant, active: bool, pal: &Palette) -> VariantStyle {
+    let soft_hover = pal.surface2.mix(pal.bg, 0.35);
+    match variant {
+        Variant::Solid => VariantStyle {
+            fill: pal.brand,
+            hover: pal.brand.mix(Color::WHITE, 0.10),
+            press: pal.brand.mix(Color::BLACK, 0.14),
+            fg: pal.on_brand,
+            border: pal.brand,
+            hover_border: pal.brand,
+        },
+        Variant::Outline => VariantStyle {
+            fill: Color::TRANSPARENT,
+            hover: soft_hover,
+            press: pal.surface2,
+            fg: pal.text,
+            border: pal.control,
+            hover_border: pal.text,
+        },
+        Variant::Ghost => VariantStyle {
+            fill: Color::TRANSPARENT,
+            hover: soft_hover,
+            press: pal.surface2,
+            fg: if active { pal.brand } else { pal.text },
+            border: Color::TRANSPARENT,
+            hover_border: Color::TRANSPARENT,
+        },
+        Variant::Subtle => {
+            if active {
+                let base = if pal.dark { 0.40 } else { 0.15 };
+                VariantStyle {
+                    fill: pal.brand_soft.mix(pal.bg, base),
+                    hover: pal.brand_soft.mix(pal.bg, (base - 0.16).max(0.0)),
+                    press: pal.brand_soft,
+                    fg: pal.brand,
+                    border: Color::TRANSPARENT,
+                    hover_border: Color::TRANSPARENT,
+                }
+            } else {
+                let fill = pal
+                    .surface2
+                    .mix(pal.text, if pal.dark { 0.04 } else { 0.035 });
+                VariantStyle {
+                    fill,
+                    hover: fill.mix(pal.brand, 0.10),
+                    press: fill.mix(pal.text, 0.06),
+                    fg: pal.text,
+                    border: Color::TRANSPARENT,
+                    hover_border: Color::TRANSPARENT,
+                }
+            }
+        }
+    }
+}
+
+/// استایل حالت را روی هر عنصر تعاملی اعمال می‌کند (گوشهٔ تیز، خط ۱px، فوکوس ۲px).
+pub fn apply_variant(element: El, variant: Variant, active: bool, pal: &Palette) -> El {
+    let style = variant_style(variant, active, pal);
+    element
+        .radius(R_INNER)
+        .fill(style.fill)
+        .border(1.0, style.border)
+        .hover_fill(style.hover)
+        .hover_border(style.hover_border)
+        .press_fill(style.press)
+        .press_scale(0.97)
+        .focus_ring(2.0, 2.0, pal.brand)
+}
+
 pub fn button(
     key: impl Into<String>,
     label: &str,
+    variant: Variant,
     pal: &Palette,
-    primary: bool,
     on_press: impl Fn(&mut State) + 'static,
 ) -> El {
-    button_inner(key.into(), label, None, pal, primary, on_press)
+    button_inner(key.into(), label, None, variant, false, pal, on_press)
 }
 
 pub fn button_with_icon(
     key: impl Into<String>,
     label: &str,
     glyph: &'static Icon,
+    variant: Variant,
     pal: &Palette,
-    primary: bool,
     on_press: impl Fn(&mut State) + 'static,
 ) -> El {
-    button_inner(key.into(), label, Some(glyph), pal, primary, on_press)
+    button_inner(key.into(), label, Some(glyph), variant, false, pal, on_press)
+}
+
+/// دکمهٔ آیکون‌دار با حالت فعال (مثلاً نشان‌کردن کتاب).
+pub fn button_toggle(
+    key: impl Into<String>,
+    label: &str,
+    glyph: &'static Icon,
+    variant: Variant,
+    active: bool,
+    pal: &Palette,
+    on_press: impl Fn(&mut State) + 'static,
+) -> El {
+    button_inner(key.into(), label, Some(glyph), variant, active, pal, on_press)
 }
 
 fn button_inner(
     key: String,
     label: &str,
     glyph: Option<&'static Icon>,
+    variant: Variant,
+    active: bool,
     pal: &Palette,
-    primary: bool,
     on_press: impl Fn(&mut State) + 'static,
 ) -> El {
-    let (fill, hover, press, color, border) = if primary {
-        (
-            pal.brand,
-            pal.brand.mix(Color::WHITE, 0.10),
-            pal.brand.mix(Color::BLACK, 0.14),
-            pal.on_brand,
-            pal.brand,
-        )
-    } else {
-        (
-            pal.surface2,
-            pal.surface2.mix(pal.brand, 0.08),
-            pal.surface2.mix(pal.text, 0.06),
-            pal.text,
-            pal.control,
-        )
-    };
+    let style = variant_style(variant, active, pal);
     let mut element = el()
         .key(key)
         .role("button")
         .label(label)
         .focusable(true)
         .h(CTRL_MD)
-        .px(sp(2.75))
+        .px(sp(3.0))
         .center()
-        .gap(sp(1.5))
-        .radius(R_PILL)
-        .fill(fill)
-        .border(1.0, border)
-        .hover_fill(hover)
-        .press_fill(press)
-        .press_scale(0.98)
-        .focus_ring(2.0, 2.0, pal.brand)
-        .on_press(on_press);
+        .gap(sp(1.5));
+    element = apply_variant(element, variant, active, pal).on_press(on_press);
     if let Some(glyph) = glyph {
-        element = element.child(icon(glyph, ICON_XS).color(color));
+        element = element.child(icon(glyph, ICON_XS).color(style.fg));
     }
-    element.child(text(label.to_string()).font(medium(11.5)).color(color))
+    element.child(text(label.to_string()).font(medium(11.5)).color(style.fg))
+}
+
+fn mini_button_inner(
+    key: String,
+    label: &str,
+    variant: Variant,
+    active: bool,
+    pal: &Palette,
+    on_press: impl Fn(&mut State) + 'static,
+) -> El {
+    let style = variant_style(variant, active, pal);
+    apply_variant(
+        el()
+            .key(key)
+            .role("button")
+            .label(label)
+            .focusable(true)
+            .h(CTRL_SM)
+            .px(sp(2.0))
+            .center(),
+        variant,
+        active,
+        pal,
+    )
+    .on_press(on_press)
+    .child(text(label.to_string()).font(medium(10.5)).color(style.fg))
 }
 
 pub fn small_button(
@@ -137,22 +243,25 @@ pub fn small_button(
     pal: &Palette,
     on_press: impl Fn(&mut State) + 'static,
 ) -> El {
-    el()
-        .key(key.into())
-        .role("button")
-        .label(label)
-        .focusable(true)
-        .h(CTRL_SM)
-        .px(sp(2.25))
-        .center()
-        .radius(R_PILL)
-        .fill(pal.surface2)
-        .border(1.0, pal.control)
-        .hover_fill(pal.surface2.mix(pal.brand, 0.08))
-        .press_scale(0.98)
-        .focus_ring(2.0, 2.0, pal.brand)
-        .on_press(on_press)
-        .child(text(label.to_string()).font(medium(10.5)).color(pal.text))
+    mini_button_inner(key.into(), label, Variant::Outline, false, pal, on_press)
+}
+
+pub fn subtle_small_button(
+    key: impl Into<String>,
+    label: &str,
+    pal: &Palette,
+    on_press: impl Fn(&mut State) + 'static,
+) -> El {
+    mini_button_inner(key.into(), label, Variant::Subtle, false, pal, on_press)
+}
+
+pub fn ghost_small_button(
+    key: impl Into<String>,
+    label: &str,
+    pal: &Palette,
+    on_press: impl Fn(&mut State) + 'static,
+) -> El {
+    mini_button_inner(key.into(), label, Variant::Ghost, false, pal, on_press)
 }
 
 /// دکمهٔ شبح‌مانند و بی‌حاشیه برای اکشن‌های ناوبری مثل «بازگشت»؛ شبیه چیپ نیست.
@@ -163,27 +272,27 @@ pub fn ghost_button(
     pal: &Palette,
     on_press: impl Fn(&mut State) + 'static,
 ) -> El {
-    el()
-        .key(key.into())
-        .role("button")
-        .label(label)
-        .focusable(true)
-        .h(CTRL_SM)
-        .px(sp(1.5))
-        .center()
-        .gap(sp(1.0))
-        .radius(R_INNER)
-        .fill(Color::TRANSPARENT)
-        .hover_fill(pal.surface2.mix(pal.surface, 0.25))
-        .press_scale(0.97)
-        .focus_ring(2.0, 2.0, pal.brand)
-        .on_press(on_press)
-        .child(icon(glyph, ICON_XS).color(pal.muted))
-        .child(
-            text(label.to_string())
-                .font(medium(11.0))
-                .color(pal.text.mix(pal.muted, 0.12)),
-        )
+    apply_variant(
+        el()
+            .key(key.into())
+            .role("button")
+            .label(label)
+            .focusable(true)
+            .h(CTRL_SM)
+            .px(sp(1.5))
+            .center()
+            .gap(sp(1.0)),
+        Variant::Ghost,
+        false,
+        pal,
+    )
+    .on_press(on_press)
+    .child(icon(glyph, ICON_XS).color(pal.muted))
+    .child(
+        text(label.to_string())
+            .font(medium(11.0))
+            .color(pal.text.mix(pal.muted, 0.12)),
+    )
 }
 
 /// پیوند متنی با آیکون در انتها (سمت چپ در چیدمان راست‌به‌چپ)؛ برای «همهٔ تازه‌ها» و لینک‌های مشابه.
@@ -194,26 +303,26 @@ pub fn link_button(
     pal: &Palette,
     on_press: impl Fn(&mut State) + 'static,
 ) -> El {
-    el()
-        .key(key.into())
-        .role("button")
-        .label(label)
-        .focusable(true)
-        .h(CTRL_SM)
-        .px(sp(1.5))
-        .center()
-        .gap(sp(1.0))
-        .radius(R_INNER)
-        .fill(Color::TRANSPARENT)
-        .hover_fill(pal.surface2.mix(pal.surface, 0.25))
-        .press_scale(0.97)
-        .focus_ring(2.0, 2.0, pal.brand)
-        .on_press(on_press)
-        .child(text(label.to_string()).font(medium(11.0)).color(pal.brand))
-        .child(icon(glyph, ICON_XS).color(pal.brand))
+    apply_variant(
+        el()
+            .key(key.into())
+            .role("button")
+            .label(label)
+            .focusable(true)
+            .h(CTRL_SM)
+            .px(sp(1.5))
+            .center()
+            .gap(sp(1.0)),
+        Variant::Ghost,
+        false,
+        pal,
+    )
+    .on_press(on_press)
+    .child(text(label.to_string()).font(medium(11.0)).color(pal.brand))
+    .child(icon(glyph, ICON_XS).color(pal.brand))
 }
 
-/// دکمهٔ مربعی آیکونی؛ برای اکشن‌های فشرده در نوار ابزار و هدر.
+/// دکمهٔ مربعی آیکونی: غیرفعال = شبح، فعال = ملایم (Subtle) با رنگ برند.
 pub fn icon_button(
     key: impl Into<String>,
     label: &str,
@@ -222,27 +331,31 @@ pub fn icon_button(
     active: bool,
     on_press: impl Fn(&mut State) + 'static,
 ) -> El {
-    el()
-        .key(key.into())
-        .role("button")
-        .label(label)
-        .focusable(true)
-        .size(CTRL_MD, CTRL_MD)
-        .center()
-        .radius(R_INNER)
-        .fill(if active { pal.brand_soft } else { pal.surface2 })
-        .border(1.0, if active { pal.brand } else { pal.control })
-        .hover_fill(if active {
-            pal.brand_soft.mix(pal.brand, 0.10)
+    let variant = if active { Variant::Subtle } else { Variant::Ghost };
+    let style = variant_style(variant, active, pal);
+    apply_variant(
+        el()
+            .key(key.into())
+            .role("button")
+            .label(label)
+            .focusable(true)
+            .size(CTRL_MD, CTRL_MD)
+            .center(),
+        variant,
+        active,
+        pal,
+    )
+    .on_press(on_press)
+    .child(
+        icon(glyph, ICON_SM).color(if active {
+            style.fg
         } else {
-            pal.surface2.mix(pal.brand, 0.08)
-        })
-        .press_scale(0.96)
-        .focus_ring(2.0, 2.0, pal.brand)
-        .on_press(on_press)
-        .child(icon(glyph, ICON_SM).color(if active { pal.brand } else { pal.text }))
+            pal.muted.mix(pal.text, 0.30)
+        }),
+    )
 }
 
+/// تراشهٔ انتخاب: غیرفعال = شبح، فعال = ملایم (Subtle) با رنگ برند.
 pub fn chip(
     key: impl Into<String>,
     label: &str,
@@ -250,31 +363,33 @@ pub fn chip(
     pal: &Palette,
     on_press: impl Fn(&mut State) + 'static,
 ) -> El {
-    el()
-        .key(key.into())
-        .role("button")
-        .label(label)
-        .focusable(true)
-        .h(CTRL_SM)
-        .px(sp(2.25))
-        .center()
-        .radius(R_PILL)
-        .fill(if active { pal.brand_soft } else { Color::TRANSPARENT })
-        .border(1.0, if active { pal.brand } else { Color::TRANSPARENT })
-        .hover_fill(if active {
-            pal.brand_soft.mix(pal.brand, 0.10)
-        } else {
-            pal.surface2
-        })
-        .press_scale(0.97)
-        .focus_ring(2.0, 2.0, pal.brand)
-        .on_press(on_press)
-        .child(
-            text(label.to_string())
-                .font(if active { medium(10.5) } else { body(10.5) })
-                .color(if active { pal.brand } else { pal.muted.mix(pal.text, 0.35) }),
-        )
+    let variant = if active { Variant::Subtle } else { Variant::Ghost };
+    let style = variant_style(variant, active, pal);
+    apply_variant(
+        el()
+            .key(key.into())
+            .role("button")
+            .label(label)
+            .focusable(true)
+            .h(CTRL_SM)
+            .px(sp(2.25))
+            .center(),
+        variant,
+        active,
+        pal,
+    )
+    .on_press(on_press)
+    .child(
+        text(label.to_string())
+            .font(if active { medium(10.5) } else { body(10.5) })
+            .color(if active {
+                style.fg
+            } else {
+                pal.muted.mix(pal.text, 0.35)
+            }),
+    )
 }
+
 
 pub fn badge(label: &str, color: Color, pal: &Palette) -> El {
     el()

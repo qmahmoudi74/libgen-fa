@@ -5,14 +5,15 @@ use crate::core::format::{display_size, format_bytes, format_duration, format_nu
 use crate::core::storage::SavedBook;
 use crate::core::types::{Book, LatestBook, SearchQuery};
 use crate::ui::components::{
-    badge, book_card, book_row, button, button_with_icon, chip, cover_art, cover_el, empty_box,
-    error_box, field, ghost_button, icon_button, kv_row, link_button, loading_box, meta_badges,
-    meta_tag, page_title, progress_bar, section_title, sheet, skeleton_grid, small_button,
+    Variant, apply_variant, badge, book_card, book_row, button, button_toggle, button_with_icon,
+    chip, cover_art, cover_el, empty_box, error_box, field, ghost_button, ghost_small_button,
+    icon_button, kv_row, link_button, loading_box, meta_badges, meta_tag, page_title, progress_bar,
+    section_title, sheet, skeleton_grid, small_button, subtle_small_button, variant_style,
 };
 use crate::ui::icons;
 use crate::ui::theme::{
     CTRL_LG, CTRL_SM, DETAIL_COVER_H, DETAIL_COVER_W, GRID_GAP, GRID_MIN, ICON_SM, ICON_XS,
-    Palette, PROGRESS_H, R_INNER, R_PILL, TEXTAREA_H, body, bold, display, medium, mono, sans, sp,
+    Palette, PROGRESS_H, R_INNER, TEXTAREA_H, body, bold, display, medium, mono, sans, sp,
 };
 
 const LANGS: &[(&str, &str)] = &[
@@ -293,8 +294,8 @@ fn search_bar(s: &State, pal: &Palette, key: &str) -> El {
             format!("{key}-submit"),
             "جست‌وجو",
             &icons::SEARCH,
+            Variant::Solid,
             pal,
-            true,
             |st: &mut State| st.run_search(None),
         ))
         .child(icon_button(
@@ -433,6 +434,9 @@ pub fn home_view(s: &State, pal: &Palette) -> El {
         .justify_between()
         .center_y()
         .gap(sp(2.0))
+        .pt(sp(3.0))
+        .pb(sp(2.5))
+        .border_sides([1.0, 0.0, 0.0, 0.0], pal.border)
         .child(
             row()
                 .gap(sp(1.75))
@@ -459,11 +463,15 @@ pub fn home_view(s: &State, pal: &Palette) -> El {
                 }
             },
         ));
-    page = page.child(latest_header);
+    let mut latest_section = col()
+        .key("home-latest-section")
+        .w_full()
+        .gap(sp(0.0))
+        .child(latest_header);
 
     match &s.latest {
         LoadState::Idle | LoadState::Loading => {
-            page = page.child(
+            latest_section = latest_section.child(
                 col()
                     .key("home-latest-loading")
                     .w_full()
@@ -473,7 +481,7 @@ pub fn home_view(s: &State, pal: &Palette) -> El {
             );
         }
         LoadState::Error(error) => {
-            page = page.child(
+            latest_section = latest_section.child(
                 col()
                     .key("home-latest-error")
                     .w_full()
@@ -489,7 +497,7 @@ pub fn home_view(s: &State, pal: &Palette) -> El {
         }
         LoadState::Ready(items) => {
             if items.is_empty() {
-                page = page.child(
+                latest_section = latest_section.child(
                     empty_box(
                         "کتاب تازه‌ای نیست",
                         "فعلاً موردی از فید RSS دریافت نشد.",
@@ -503,11 +511,11 @@ pub fn home_view(s: &State, pal: &Palette) -> El {
                     let book = latest_to_book(item);
                     g = g.child(book_card(s, &book, pal));
                 }
-                page = page.child(g);
+                latest_section = latest_section.child(g);
             }
         }
     }
-    page
+    page.child(latest_section)
 }
 
 
@@ -764,6 +772,8 @@ pub fn latest_view(s: &State, pal: &Palette) -> El {
         .justify_between()
         .center_y()
         .gap(sp(2.0))
+        .pb(sp(2.5))
+        .border_sides([0.0, 0.0, 1.0, 0.0], pal.border)
         .child(
             page_title(
                 "تازه‌ترین کتاب‌ها",
@@ -776,8 +786,8 @@ pub fn latest_view(s: &State, pal: &Palette) -> El {
             "latest-refresh",
             "به‌روزرسانی",
             &icons::REFRESH,
+            Variant::Outline,
             pal,
-            false,
             |st: &mut State| st.load_latest(1),
         ));
     page = page.child(header);
@@ -1001,7 +1011,7 @@ fn description_card(s: &State, book: &Book, pal: &Palette) -> El {
                         .wrap()
                         .w_full(),
                 );
-            block = block.child(el().self_start().child(small_button(
+            block = block.child(el().self_start().child(subtle_small_button(
                 "translate-retry",
                 "تلاش دوباره",
                 pal,
@@ -1096,7 +1106,7 @@ fn download_inline(s: &State, book: &Book, pal: &Palette) -> El {
                         .grow(1.0)
                         .truncate(),
                 )
-                .child(small_button(
+                .child(subtle_small_button(
                     "detail-open-folder",
                     "پوشهٔ دانلود",
                     pal,
@@ -1121,7 +1131,7 @@ fn download_inline(s: &State, book: &Book, pal: &Palette) -> El {
                         .wrap()
                         .grow(1.0),
                 )
-                .child(small_button(
+                .child(subtle_small_button(
                     "detail-download-retry",
                     "تلاش دوباره",
                     pal,
@@ -1248,8 +1258,8 @@ pub fn detail_view(s: &State, pal: &Palette) -> El {
                     .child(row().w_full().justify_end().child(button(
                         "detail-retry",
                         "تلاش دوباره",
+                        Variant::Solid,
                         pal,
-                        true,
                         |st: &mut State| st.retry_detail(),
                     ))),
             );
@@ -1306,8 +1316,8 @@ pub fn detail_view(s: &State, pal: &Palette) -> El {
                         "detail-download-main",
                         "ادامهٔ دانلود",
                         &icons::DOWNLOAD,
+                        Variant::Solid,
                         pal,
-                        true,
                         move |st: &mut State| st.retry_download(task_id),
                     ));
                 } else {
@@ -1316,8 +1326,8 @@ pub fn detail_view(s: &State, pal: &Palette) -> El {
                         "detail-download-main",
                         "دانلود کتاب",
                         &icons::DOWNLOAD,
+                        Variant::Solid,
                         pal,
-                        true,
                         move |st: &mut State| st.start_book_download(&book_clone),
                     ));
                 }
@@ -1343,12 +1353,13 @@ pub fn detail_view(s: &State, pal: &Palette) -> El {
             }
             let book_for_mark = book.clone();
             let marked = s.is_bookmarked(book);
-            actions = actions.child(button_with_icon(
+            actions = actions.child(button_toggle(
                 "detail-bookmark",
                 if marked { "نشان‌شده" } else { "نشان‌کردن" },
                 &icons::BOOKMARK,
-                pal,
+                if marked { Variant::Subtle } else { Variant::Outline },
                 marked,
+                pal,
                 move |st: &mut State| st.toggle_bookmark(&book_for_mark),
             ));
             if !book.mirrors.is_empty() {
@@ -1364,8 +1375,8 @@ pub fn detail_view(s: &State, pal: &Palette) -> El {
                     } else {
                         &icons::CHEVRON_UP
                     },
+                    Variant::Outline,
                     pal,
-                    false,
                     |st: &mut State| st.detail.mirrors_open = !st.detail.mirrors_open,
                 ));
             }
@@ -1583,52 +1594,55 @@ fn bookmark_tile(s: &State, bookmark: &SavedBook, pal: &Palette) -> El {
     }
 
     let saved_for_remove = bookmark.clone();
-    let remove_btn = el()
-        .key(format!("bookmark-remove-{}", bookmark.id))
-        .role("button")
-        .label("حذف از نشان‌شده‌ها")
-        .focusable(true)
-        .h(CTRL_SM)
-        .grow(1.0)
-        .center()
-        .gap(sp(1.0))
-        .fill(Color::TRANSPARENT)
-        .hover_fill(pal.rose.mix(pal.surface, 0.90))
-        .press_scale(0.99)
-        .focus_ring(2.0, 2.0, pal.brand)
-        .on_press(move |st: &mut State| {
-            st.prefs
-                .bookmarks
-                .retain(|b| b.id != saved_for_remove.id);
-            crate::core::storage::save_preferences(&st.prefs);
-            st.notify("از نشان‌شده‌ها حذف شد");
-        })
-        .child(icon(&icons::TRASH, ICON_XS).color(pal.rose))
-        .child(text("حذف").font(medium(10.0)).color(pal.rose));
-
-    let open_btn = if can_open {
-        let open_id = id.clone();
+    let remove_btn = apply_variant(
         el()
-            .key(format!("bookmark-open-{id}"))
+            .key(format!("bookmark-remove-{}", bookmark.id))
             .role("button")
-            .label("مشاهدهٔ جزئیات کتاب")
+            .label("حذف از نشان‌شده‌ها")
             .focusable(true)
             .h(CTRL_SM)
             .grow(1.0)
             .center()
-            .gap(sp(1.0))
-            .fill(Color::TRANSPARENT)
-            .border_sides([0.0, 0.0, 0.0, 1.0], pal.border)
-            .hover_fill(pal.surface2)
-            .press_scale(0.99)
-            .focus_ring(2.0, 2.0, pal.brand)
-            .on_press(move |st: &mut State| st.open_detail(open_id.clone()))
-            .child(
-                text("جزئیات کتاب")
-                    .font(medium(10.0))
-                    .color(pal.text.mix(pal.muted, 0.15)),
-            )
-            .child(icon(&icons::FORWARD, ICON_XS).color(pal.muted))
+            .gap(sp(1.0)),
+        Variant::Ghost,
+        false,
+        pal,
+    )
+    .hover_fill(pal.rose.mix(pal.bg, 0.90))
+    .on_press(move |st: &mut State| {
+        st.prefs
+            .bookmarks
+            .retain(|b| b.id != saved_for_remove.id);
+        crate::core::storage::save_preferences(&st.prefs);
+        st.notify("از نشان‌شده‌ها حذف شد");
+    })
+    .child(icon(&icons::TRASH, ICON_XS).color(pal.rose))
+    .child(text("حذف").font(medium(10.0)).color(pal.rose));
+
+    let open_btn = if can_open {
+        let open_id = id.clone();
+        apply_variant(
+            el()
+                .key(format!("bookmark-open-{id}"))
+                .role("button")
+                .label("مشاهدهٔ جزئیات کتاب")
+                .focusable(true)
+                .h(CTRL_SM)
+                .grow(1.0)
+                .center()
+                .gap(sp(1.0)),
+            Variant::Ghost,
+            false,
+            pal,
+        )
+        .border_sides([0.0, 0.0, 0.0, 1.0], pal.border)
+        .on_press(move |st: &mut State| st.open_detail(open_id.clone()))
+        .child(
+            text("جزئیات کتاب")
+                .font(medium(10.0))
+                .color(pal.text.mix(pal.muted, 0.15)),
+        )
+        .child(icon(&icons::FORWARD, ICON_XS).color(pal.muted))
     } else {
         el()
             .key(format!("bookmark-open-{id}"))
@@ -1665,11 +1679,18 @@ fn bookmark_tile(s: &State, bookmark: &SavedBook, pal: &Palette) -> El {
 
 pub fn bookmarks_view(s: &State, pal: &Palette) -> El {
     let mut page = col().key("bookmarks-page").w_full().gap(sp(4.0));
-    page = page.child(page_title(
-        "نشان‌شده‌ها",
-        Some("کتاب‌هایی که برای بعد ذخیره کرده‌ای؛ روی همین دستگاه در preferences.json نگهداری می‌شوند."),
-        pal,
-    ));
+    page = page.child(
+        col()
+            .key("bookmarks-header")
+            .w_full()
+            .pb(sp(2.5))
+            .border_sides([0.0, 0.0, 1.0, 0.0], pal.border)
+            .child(page_title(
+                "نشان‌شده‌ها",
+                Some("کتاب‌هایی که برای بعد ذخیره کرده‌ای؛ روی همین دستگاه در preferences.json نگهداری می‌شوند."),
+                pal,
+            )),
+    );
     if s.prefs.bookmarks.is_empty() {
         page.child(empty_box(
             "هنوز کتابی نشان نشده",
@@ -1715,46 +1736,52 @@ pub fn for_you_view(s: &State, pal: &Palette) -> El {
         .on_edit(|st: &mut State| &mut st.for_you_input)
         .on_submit(|st: &mut State, _| st.start_for_you());
     page = page.child(
-        sheet(pal).key("for-you-form").child(
-            col()
-                .w_full()
-                .padding(sp(2.5))
-                .gap(sp(1.5))
-                .child(
-                    row()
-                        .w_full()
-                        .gap(sp(1.5))
-                        .center_y()
-                        .child(input)
-                        .child(button_with_icon(
-                            "for-you-submit",
-                            "پیشنهاد بده",
-                            &icons::SPARKLE,
-                            pal,
-                            true,
-                            |st: &mut State| st.start_for_you(),
-                        )),
-                )
-                .child(
-                    row()
-                        .flex_wrap()
-                        .gap(sp(1.5))
-                        .center_y()
-                        .child(badge(ai_label, ai_color, pal))
-                        .child(
-                            text(if ai_state.state == "ready" {
-                                "رتبه‌بندی با embedding مدل Xenova/paraphrase-multilingual-MiniLM-L12-v2"
-                                    .to_string()
-                            } else {
-                                "تا آماده‌شدن مدل، نتایج جست‌وجوی ساده نمایش داده می‌شوند.".to_string()
-                            })
-                            .font(body(10.0))
-                            .color(pal.muted)
-                            .wrap()
-                            .grow(1.0),
-                        ),
-                ),
-        ),
+        sheet(pal)
+            .key("for-you-form")
+            .child(
+                el()
+                    .key("for-you-input-row")
+                    .w_full()
+                    .padding(sp(2.5))
+                    .child(
+                        row()
+                            .w_full()
+                            .gap(sp(1.5))
+                            .center_y()
+                            .child(input)
+                            .child(button_with_icon(
+                                "for-you-submit",
+                                "پیشنهاد بده",
+                                &icons::SPARKLE,
+                                Variant::Solid,
+                                pal,
+                                |st: &mut State| st.start_for_you(),
+                            )),
+                    ),
+            )
+            .child(
+                row()
+                    .key("for-you-meta-row")
+                    .w_full()
+                    .padding(sp(2.5))
+                    .border_sides([1.0, 0.0, 0.0, 0.0], pal.border)
+                    .flex_wrap()
+                    .gap(sp(1.5))
+                    .center_y()
+                    .child(badge(ai_label, ai_color, pal))
+                    .child(
+                        text(if ai_state.state == "ready" {
+                            "رتبه‌بندی با embedding مدل Xenova/paraphrase-multilingual-MiniLM-L12-v2"
+                                .to_string()
+                        } else {
+                            "تا آماده‌شدن مدل، نتایج جست‌وجوی ساده نمایش داده می‌شوند.".to_string()
+                        })
+                        .font(body(10.0))
+                        .color(pal.muted)
+                        .wrap()
+                        .grow(1.0),
+                    ),
+            ),
     );
     if !s.for_you_query.is_empty() {
         page = page.child(
@@ -1764,38 +1791,40 @@ pub fn for_you_view(s: &State, pal: &Palette) -> El {
                 .color(pal.muted),
         );
     }
-    match &s.for_you {
-        LoadState::Idle => page,
-        LoadState::Loading => page.child(
-            col()
-                .key("for-you-loading")
-                .w_full()
-                .gap(sp(2.0))
-                .child(loading_box("در حال امتیازدهی و چیدن پیشنهادها…", pal).px(0.0))
-                .child(skeleton_grid(pal, 12)),
-        ),
-        LoadState::Error(error) => {
-            page.child(error_box(error, pal).key("for-you-error"))
-        }
+    let results = match &s.for_you {
+        LoadState::Idle => return page,
+        LoadState::Loading => col()
+            .key("for-you-loading")
+            .w_full()
+            .gap(sp(2.0))
+            .child(loading_box("در حال امتیازدهی و چیدن پیشنهادها…", pal).px(0.0))
+            .child(skeleton_grid(pal, 12)),
+        LoadState::Error(error) => error_box(error, pal).key("for-you-error"),
         LoadState::Ready(items) => {
             if items.is_empty() {
-                page.child(
-                    empty_box(
-                        "پیشنهادی پیدا نشد",
-                        "موضوع دیگری را امتحان کن.",
-                        pal,
-                    )
-                    .key("for-you-empty"),
+                empty_box(
+                    "پیشنهادی پیدا نشد",
+                    "موضوع دیگری را امتحان کن.",
+                    pal,
                 )
+                .key("for-you-empty")
             } else {
                 let mut g = grid_cols().key("for-you-grid");
                 for book in items {
                     g = g.child(book_card(s, book, pal));
                 }
-                page.child(g)
+                g
             }
         }
-    }
+    };
+    page.child(
+        col()
+            .key("for-you-results")
+            .w_full()
+            .pt(sp(3.0))
+            .border_sides([1.0, 0.0, 0.0, 0.0], pal.border)
+            .child(results),
+    )
 }
 
 pub fn batch_view(s: &State, pal: &Palette) -> El {
@@ -1822,12 +1851,18 @@ pub fn batch_view(s: &State, pal: &Palette) -> El {
         .on_edit(|st: &mut State| &mut st.batch_input);
     let mut sh = sheet(pal).key("batch-sheet");
     sh = sh.child(
-        col()
-            .key("batch-form")
+        el()
+            .key("batch-input-row")
             .w_full()
             .padding(sp(2.5))
-            .gap(sp(2.0))
-            .child(input)
+            .child(input),
+    );
+    sh = sh.child(
+        el()
+            .key("batch-actions-row")
+            .w_full()
+            .padding(sp(2.5))
+            .border_sides([1.0, 0.0, 0.0, 0.0], pal.border)
             .child(
                 row()
                     .w_full()
@@ -1841,8 +1876,8 @@ pub fn batch_view(s: &State, pal: &Palette) -> El {
                             "اجرای جست‌وجوها"
                         },
                         &icons::LIST,
+                        Variant::Solid,
                         pal,
-                        true,
                         |st: &mut State| st.start_batch(),
                     ))
                     .child(
@@ -1914,32 +1949,35 @@ fn option_toggle(
     pal: &Palette,
     on_press: impl Fn(&mut State) + 'static,
 ) -> El {
-    el()
-        .key(key.to_string())
-        .role("button")
-        .label(label)
-        .focusable(true)
-        .h(CTRL_SM)
-        .px(sp(2.0))
-        .gap(sp(1.25))
-        .center_y()
-        .radius(R_PILL)
-        .fill(if active { pal.brand_soft } else { pal.surface2 })
-        .border(1.0, if active { pal.brand } else { pal.control })
-        .hover_fill(if active {
-            pal.brand_soft.mix(pal.brand, 0.08)
+    let variant = if active { Variant::Subtle } else { Variant::Ghost };
+    let style = variant_style(variant, active, pal);
+    apply_variant(
+        el()
+            .key(key.to_string())
+            .role("button")
+            .label(label)
+            .focusable(true)
+            .h(CTRL_SM)
+            .px(sp(2.0))
+            .gap(sp(1.25))
+            .center_y(),
+        variant,
+        active,
+        pal,
+    )
+    .on_press(on_press)
+    .child(
+        icon(glyph, ICON_XS).color(if active {
+            style.fg
         } else {
-            pal.surface2.mix(pal.brand, 0.06)
-        })
-        .press_scale(0.98)
-        .focus_ring(2.0, 2.0, pal.brand)
-        .on_press(on_press)
-        .child(icon(glyph, ICON_XS).color(if active { pal.brand } else { pal.muted }))
-        .child(
-            text(label.to_string())
-                .font(medium(11.0))
-                .color(if active { pal.brand } else { pal.text }),
-        )
+            pal.muted.mix(pal.text, 0.20)
+        }),
+    )
+    .child(
+        text(label.to_string())
+            .font(medium(11.0))
+            .color(if active { style.fg } else { pal.text }),
+    )
 }
 
 fn settings_card(
@@ -2014,7 +2052,9 @@ fn downloads_settings(s: &State, pal: &Palette) -> El {
                 .color(pal.muted)
                 .wrap()
                 .w_full()
-                .pt(sp(0.75)),
+                .pt(sp(2.0))
+                .pb(sp(1.0))
+                .border_sides([1.0, 0.0, 0.0, 0.0], pal.border),
         );
     } else {
         for task in tasks.into_iter().take(12) {
@@ -2082,7 +2122,7 @@ fn downloads_settings(s: &State, pal: &Palette) -> El {
             let mut buttons = row().key("dl-actions").flex_wrap().gap(sp(1.5)).w_full();
             if task.state == "done" {
                 let path = task.path.clone();
-                buttons = buttons.child(small_button(
+                buttons = buttons.child(subtle_small_button(
                     format!("dl-folder-{}", task.id),
                     "پوشهٔ فایل",
                     pal,
@@ -2091,7 +2131,7 @@ fn downloads_settings(s: &State, pal: &Palette) -> El {
             }
             if task.state == "error" {
                 let id = task.id;
-                buttons = buttons.child(small_button(
+                buttons = buttons.child(subtle_small_button(
                     format!("dl-retry-{}", task.id),
                     "تلاش دوباره",
                     pal,
@@ -2100,7 +2140,7 @@ fn downloads_settings(s: &State, pal: &Palette) -> El {
             }
             if task.state != "downloading" {
                 let id = task.id;
-                buttons = buttons.child(small_button(
+                buttons = buttons.child(ghost_small_button(
                     format!("dl-remove-{}", task.id),
                     "حذف از فهرست",
                     pal,
@@ -2333,7 +2373,9 @@ fn probe_card_body(s: &State, pal: &Palette) -> El {
             .key("probe-refresh")
             .w_full()
             .justify_end()
-            .child(small_button(
+            .pt(sp(2.0))
+            .border_sides([1.0, 0.0, 0.0, 0.0], pal.border)
+            .child(subtle_small_button(
                 "status-refresh",
                 "بررسی دوبارهٔ آینه‌ها",
                 pal,
@@ -2390,8 +2432,8 @@ fn update_settings(s: &State, pal: &Palette) -> El {
                         "بازکردن صفحهٔ دریافت"
                     },
                     &icons::CLOUD_DOWNLOAD,
+                    Variant::Solid,
                     pal,
-                    true,
                     move |st: &mut State| {
                         if cfg!(windows) {
                             st.notify("دانلود به‌روزرسانی شروع شد");

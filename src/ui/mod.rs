@@ -7,11 +7,11 @@ pub mod theme;
 use rune::{Cx, Direction, El, ScrollSpec, Tx, col, el, icon, row, text};
 
 use crate::app::{Page, State};
-use crate::ui::components::icon_button;
+use crate::ui::components::{Variant, apply_variant, icon_button};
 use crate::ui::theme::{
-    CONTENT_MAX, CONTENT_PAD_X, CONTENT_PAD_Y, CTRL_MD, ICON_XS, Palette, R_INNER,
-    TITLEBAR_H, TOAST_H, TOPBAR_H, WINDOW_CONTROL_W, body, medium, palette,
-    palette_increased_contrast, palette_system_contrast, sp,
+    CONTENT_MAX, CONTENT_PAD_X, CONTENT_PAD_Y, CTRL_MD, ICON_XS, Palette, TITLEBAR_H, TOAST_H,
+    TOPBAR_H, WINDOW_CONTROL_W, body, medium, palette, palette_increased_contrast,
+    palette_system_contrast, sp,
 };
 
 fn active_palette(s: &State, cx: &Cx<State>) -> Palette {
@@ -142,28 +142,27 @@ fn download_indicator(s: &State, pal: &Palette) -> El {
     } else {
         format!("{} دانلود فعال · {percent}٪", active.len())
     };
-    el()
-        .key("topbar-download")
-        .role("button")
-        .label("نمایش دانلودهای در حال انجام")
-        .focusable(true)
-        .h(CTRL_MD)
-        .px(sp(2.5))
-        .center()
-        .gap(sp(1.5))
-        .radius(R_INNER)
-        .fill(pal.brand_soft)
-        .border(1.0, pal.brand.alpha(0.55))
-        .hover_fill(pal.brand_soft.mix(pal.brand, 0.10))
-        .press_scale(0.97)
-        .focus_ring(2.0, 2.0, pal.brand)
-        .on_press(|st: &mut State| st.navigate(Page::Settings))
-        .child(icon(&icons::DOWNLOAD, ICON_XS).color(pal.brand))
-        .child(
-            text(label)
-                .font(medium(10.5))
-                .color(pal.brand),
-        )
+    apply_variant(
+        el()
+            .key("topbar-download")
+            .role("button")
+            .label("نمایش دانلودهای در حال انجام")
+            .focusable(true)
+            .h(CTRL_MD)
+            .px(sp(2.5))
+            .center()
+            .gap(sp(1.5)),
+        Variant::Subtle,
+        true,
+        pal,
+    )
+    .on_press(|st: &mut State| st.navigate(Page::Settings))
+    .child(icon(&icons::DOWNLOAD, ICON_XS).color(pal.brand))
+    .child(
+        text(label)
+            .font(medium(10.5))
+            .color(pal.brand),
+    )
 }
 
 fn topbar(s: &State, pal: &Palette) -> El {

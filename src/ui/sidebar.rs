@@ -2,11 +2,11 @@ use rune::{Align, Color, Direction, El, ScrollSpec, col, el, icon, row, text};
 
 use crate::app::{LoadState, Page, State};
 use crate::core::format::{format_bytes, format_number};
-use crate::ui::components::progress_bar;
+use crate::ui::components::{Variant, apply_variant, progress_bar};
 use crate::ui::icons;
 use crate::ui::theme::{
-    CTRL_LG, CTRL_SM, CTRL_XS, ICON_SM, Palette, PROGRESS_H, SIDEBAR_W, TOPBAR_H, body, display,
-    medium, mono, sp,
+    CTRL_LG, CTRL_SM, ICON_SM, Palette, PROGRESS_H, SIDEBAR_W, TOPBAR_H, body, display, medium,
+    mono, sp,
 };
 
 struct NavItem {
@@ -17,48 +17,43 @@ struct NavItem {
 
 fn nav_entry(item: &NavItem, active: bool, pal: &Palette) -> El {
     let page = item.page;
-    let active_fill = pal
-        .brand_soft
-        .mix(pal.sidebar, if pal.dark { 0.45 } else { 0.20 });
-    row()
-        .key(format!("nav-{:?}", item.page))
-        .role("button")
-        .label(item.label)
-        .focusable(true)
-        .h(CTRL_LG)
-        .w_full()
-        .px(sp(3.0))
-        .gap(sp(2.0))
-        .center_y()
-        .fill(if active { active_fill } else { Color::TRANSPARENT })
-        .hover_fill(if active {
-            pal.brand_soft.mix(pal.sidebar, if pal.dark { 0.30 } else { 0.04 })
-        } else {
-            pal.surface2.mix(pal.sidebar, 0.55)
-        })
-        .press_scale(0.995)
-        .focus_ring(2.0, 2.0, pal.brand)
-        .on_press(move |st: &mut State| {
-            st.navigate(page);
-            if page == Page::Latest && !matches!(st.latest, LoadState::Ready(_)) {
-                st.load_latest(st.latest_page.max(1));
-            }
-            if page == Page::Settings && !st.status.attempted && !st.status.loading {
-                st.refresh_probe();
-            }
-        })
-        .child(icon(item.icon, ICON_SM).color(if active { pal.brand } else { pal.muted }))
-        .child(
-            text(item.label.to_string())
-                .font(if active { medium(11.5) } else { body(11.5) })
-                .color(if active {
-                    pal.text
-                } else {
-                    pal.muted.mix(pal.text, 0.28)
-                })
-                .grow(1.0)
-                .align(Align::Start),
-        )
+    let variant = if active { Variant::Subtle } else { Variant::Ghost };
+    apply_variant(
+        row()
+            .key(format!("nav-{:?}", item.page))
+            .role("button")
+            .label(item.label)
+            .focusable(true)
+            .h(CTRL_LG)
+            .w_full()
+            .px(sp(3.0))
+            .gap(sp(2.0))
+            .center_y(),
+        variant,
+        active,
+        pal,
+    )
+    .on_press(move |st: &mut State| {
+        st.navigate(page);
+        if page == Page::Latest && !matches!(st.latest, LoadState::Ready(_)) {
+            st.load_latest(st.latest_page.max(1));
+        }
+        if page == Page::Settings && !st.status.attempted && !st.status.loading {
+            st.refresh_probe();
+        }
+    })
+    .child(icon(item.icon, ICON_SM).color(if active { pal.brand } else { pal.muted }))
+    .child(
+        text(item.label.to_string())
+            .font(if active { medium(11.5) } else { body(11.5) })
+            .color(if active {
+                pal.text
+            } else {
+                pal.muted.mix(pal.text, 0.28)
+            })
+            .grow(1.0)
+            .align(Align::Start),
+    )
 }
 
 fn nav_group(label: &str, items: &[NavItem], s: &State, pal: &Palette, first: bool) -> El {
@@ -167,12 +162,14 @@ fn status_footer(s: &State, pal: &Palette) -> El {
                             .role("button")
                             .label("تلاش دوباره برای دانلود مدل")
                             .focusable(true)
-                            .h(CTRL_XS)
+                            .h(CTRL_SM)
                             .px(sp(2.0))
                             .center()
-                            .fill(pal.surface2)
+                            .fill(Color::TRANSPARENT)
                             .border(1.0, pal.control)
-                            .hover_fill(pal.brand_soft)
+                            .hover_fill(pal.surface2.mix(pal.bg, 0.35))
+                            .hover_border(pal.text)
+                            .press_fill(pal.surface2)
                             .press_scale(0.97)
                             .focus_ring(2.0, 2.0, pal.brand)
                             .on_press(|st: &mut State| {
@@ -234,12 +231,13 @@ fn update_footer(s: &State, pal: &Palette) -> El {
                             .role("button")
                             .label("دریافت و نصب به‌روزرسانی")
                             .focusable(true)
-                            .h(CTRL_XS)
+                            .h(CTRL_SM)
                             .px(sp(2.0))
                             .center()
                             .fill(pal.brand)
                             .border(1.0, pal.brand)
-                            .hover_fill(pal.brand.mix(Color::WHITE, 0.12))
+                            .hover_fill(pal.brand.mix(Color::WHITE, 0.10))
+                            .press_fill(pal.brand.mix(Color::BLACK, 0.14))
                             .press_scale(0.97)
                             .focus_ring(2.0, 2.0, pal.text)
                             .on_press(move |st: &mut State| {
@@ -400,11 +398,11 @@ pub fn sidebar(s: &State, pal: &Palette) -> El {
                         .size(CTRL_SM, CTRL_SM)
                         .center()
                         .fill(Color::TRANSPARENT)
-                        .hover_fill(pal.surface2.mix(pal.sidebar, 0.35))
+                        .hover_fill(pal.surface2.mix(pal.bg, 0.35))
                         .press_scale(0.97)
                         .focus_ring(2.0, 2.0, pal.brand)
                         .on_press(|st: &mut State| st.toggle_sidebar())
-                        .child(icon(&icons::SIDEBAR_PANEL, ICON_SM).color(pal.muted)),
+                        .child(icon(&icons::SIDEBAR_PANEL, ICON_SM).color(pal.muted.mix(pal.text, 0.15))),
                 ),
         )
         .child(
