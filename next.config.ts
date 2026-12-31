@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // هنگام ساخت اپ دسکتاپ Tauri (اسکریپت prepare-tauri) فعال می‌شود
+  ...(process.env.NEXT_OUTPUT === "standalone"
+    ? { output: "standalone" as const }
+    : {}),
   reactStrictMode: true,
   poweredByHeader: false,
   // نشانگر شناور حالت توسعه مزاحم رابط کاربری است؛ خطاهای واقعی همچنان نمایش داده می‌شوند

@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "پنجرهٔ اصلی اپ دسکتاپ",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

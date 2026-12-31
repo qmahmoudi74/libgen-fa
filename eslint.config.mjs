@@ -10,5 +10,11 @@ export default defineConfig([
     files: ["src/components/ResultsList.tsx", "src/components/CoverImage.tsx"],
     rules: { "@next/next/no-img-element": "off" },
   },
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
+  globalIgnores([
+    ".next/**",
+    "out/**",
+    "build/**",
+    "src-tauri/**",
+    "next-env.d.ts",
+  ]),
 ]);

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>کتابخانهٔ فارسی</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0a0c0f;
+        --card: #121722;
+        --border: #253044;
+        --text: #eef3fb;
+        --muted: #8e9bb0;
+        --brand: #4b8dfb;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: radial-gradient(circle at 50% 20%, #152340 0%, var(--bg) 55%);
+        color: var(--text);
+        font-family: "Vazirmatn", Tahoma, sans-serif;
+      }
+      body {
+        display: grid;
+        place-items: center;
+      }
+      .box {
+        width: min(440px, 88vw);
+        padding: 30px 28px;
+        text-align: center;
+        background: color-mix(in srgb, var(--card) 88%, transparent);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        box-shadow: 0 24px 60px -24px #000;
+      }
+      .logo {
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 16px;
+        display: grid;
+        place-items: center;
+        border-radius: 18px;
+        background: linear-gradient(135deg, #4b8dfb, #2563eb);
+        box-shadow: 0 12px 28px -12px #3b82f6;
+        font-size: 30px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 21px;
+      }
+      p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 2;
+      }
+      .spinner {
+        width: 26px;
+        height: 26px;
+        margin: 20px auto 0;
+        border: 3px solid color-mix(in srgb, var(--brand) 22%, transparent);
+        border-top-color: var(--brand);
+        border-radius: 50%;
+        animation: spin 0.9s linear infinite;
+      }
+      .error {
+        display: none;
+        margin-top: 14px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid #7f1d1d;
+        background: #2a1115;
+        color: #fca5a5;
+        font-size: 12px;
+        line-height: 1.9;
+        text-align: right;
+        word-break: break-word;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="box">
+      <div class="logo">📚</div>
+      <h1>کتابخانهٔ فارسی</h1>
+      <p>در حال راه‌اندازی سرور محلی و مدل‌های هوش مصنوعی…</p>
+      <div class="spinner"></div>
+      <div id="error" class="error"></div>
+    </div>
+    <script>
+      window.__LIBGEN_ERROR__ = (message) => {
+        var box = document.getElementById("error");
+        if (box) {
+          box.style.display = "block";
+          box.textContent = "خطا: " + message;
+        }
+        var spinner = document.querySelector(".spinner");
+        if (spinner) spinner.style.display = "none";
+        var p = document.querySelector("p");
+        if (p) p.textContent = "راه‌اندازی ناموفق بود؛ برنامه را دوباره باز کن.";
+      };
+    </script>
+  </body>
+</html>
