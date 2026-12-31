@@ -68,7 +68,7 @@ jobs:
 
       - name: Install Rune CLI
         if: steps.rune-cli-cache.outputs.cache-hit != 'true'
-        run: cargo install --git https://github.com/anomalyco/rune --rev "$RUNE_REV" rune-cli --locked
+        run: cargo install --git https://github.com/anomalyco/rune --rev "${{ env.RUNE_REV }}" rune-cli --locked
 
       - name: Install Linux runtime libraries and packaging tools
         if: matrix.name == 'linux-x64'
