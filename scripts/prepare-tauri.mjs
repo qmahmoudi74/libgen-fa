@@ -134,6 +134,8 @@ for (const pkg of nativePackages) {
       recursive: true,
       filter: (file) => {
         const rel = path.relative(src, file).replaceAll("\\", "/");
+        // کتابخانه‌های GPU/CUDA لازم نیستند و باعث خطای bundler لینوکس می‌شوند
+        if (/^bin\/.*\/libonnxruntime_providers_/.test(rel)) return false;
         if (!rel.startsWith("bin/napi-v6/")) return true;
         const parts = rel.split("/");
         if (parts.length < 3) return true;

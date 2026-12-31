@@ -13,6 +13,8 @@ env:
   # linuxdeploy AppImage را بدون نیاز به FUSE اجرا می‌کند (مورد نیاز در runnerهای CI)
   APPIMAGE_EXTRACT_AND_RUN: "1"
   NO_STRIP: "true"
+  # فقط ONNX Runtime CPU نصب شود؛ کتابخانه‌های CUDA/TensorRT حجم اضافه و وابستگی GPU می‌آورند
+  ONNXRUNTIME_NODE_INSTALL: "skip"
 
 concurrency:
   group: desktop-release
